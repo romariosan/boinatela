@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  // Host público. As chamadas acrescentam /api (fica https://appcompregado.com.br/api/...).
-  apiUrl: 'https://appcompregado.com.br',
+  // Host da API. As chamadas acrescentam /api (https://api-compregado.romaapp.cloud/api/...).
+  apiUrl: 'https://api-compregado.romaapp.cloud',
   /** Número do bot que recebe o código de verificação (DDI + DDD + número). */
   whatsappVerificacao: '5561994044146',
   whatsappSimulado: null as string | null,

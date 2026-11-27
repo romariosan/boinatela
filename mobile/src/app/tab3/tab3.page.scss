@@ -240,6 +240,12 @@ h2 {
     font-weight: 600;
     white-space: normal;
   }
+
+  @media (max-width: 380px) {
+    ion-button {
+      font-size: 0.78rem;
+    }
+  }
 }
 
 .acao {

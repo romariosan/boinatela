@@ -2,7 +2,7 @@
 
 Leitura de CPO/CMO sobre o que o repositório faz hoje: API Spring Boot, app Ionic/Angular, rotas públicas `/lote/:id`, scripts em `backend/db/` e a documentação de sistema. Não há telemetria de produção no código (sem funil medido, sem cohort, sem painel). Onde aparece taxa, é julgamento de mercado a partir do desenho do produto, não número observado.
 
-Mercado-alvo do código: classificado de gado (bezerro, garrote, vaca, touro; corte, leite e reprodução) em Formosa/GO e no Entorno do DF. O negócio fecha no WhatsApp. A v1 não cobra comissão e não tem checkout.
+Mercado-alvo do código: classificado de gado (bezerro, garrote, vaca, touro; corte, leite e reprodução) no Brasil todo. O negócio fecha no WhatsApp. A v1 não cobra comissão e não tem checkout.
 
 ---
 
@@ -129,7 +129,7 @@ Contra: a tarja diz que a plataforma vendeu. Na maior parte dos casos, a venda a
 
 Recomendação de marca, sem mudar a operação: o selo pode dizer que o lote saiu, e o crédito “pelo CompreGado” fica para o dia em que o clique de contato (`quantidadeCliquesContato`) mostrar que a conversa nasceu aqui. Enquanto o giro vier do grupo, “lote encerrado” constrói mais confiança do que “nós vendemos”.
 
-O contador de cliques e o aviso “um comprador da região acabou de clicar” são o motor de hábito do vendedor. Uma mensagem dessas, verdadeira, vale mais do que dez mensagens de “seu lote continua no ar”. Ela só pode disparar quando houver comprador de verdade. No lançamento, tráfego falso ou teste interno queimam essa frase para sempre.
+O contador de cliques e o aviso “um comprador acabou de clicar” são o motor de hábito do vendedor. Uma mensagem dessas, verdadeira, vale mais do que dez mensagens de “seu lote continua no ar”. Ela só pode disparar quando houver comprador de verdade. No lançamento, tráfego falso ou teste interno queimam essa frase para sempre.
 
 ---
 
@@ -180,7 +180,7 @@ O problema é real, a região é pequena o bastante para ter liquidez, o fechame
 
 ### Vale ir a mercado?
 
-Sim, como **piloto regional de 90 dias em Formosa e no Entorno**, com poucos grupos, revisão do que entra na vitrine e meta de conversa iniciada. Não vale abrir tráfego pago amplo, nem tratar o Android publicado como lançamento nacional, enquanto lote sem foto e cidade “a confirmar” aparecer na capa.
+Sim, para o Brasil todo, com revisão do que entra na vitrine e meta de conversa iniciada. Não vale abrir tráfego pago amplo enquanto lote sem foto e cidade “a confirmar” aparecer na capa.
 
 O investimento que se paga agora é operação (chips aquecidos, alguém da região nos grupos, correção do que o Gemini erra) mais do que mídia. O código já segura esse piloto. O mercado não perdoa vitrine que parece automática e vazia de gado de verdade.
 
@@ -204,13 +204,13 @@ Métricas de apoio, nesta ordem:
 2. Alertas de Radar que receberam um lote compatível e geraram abertura do link.
 3. Lotes marcados como vendidos que tinham pelo menos um clique de contato. Esse é o único “vendido pelo CompreGado” que a marca pode repetir em público.
 
-### Três movimentos para o lançamento em Formosa e Entorno
+### Três movimentos para o lançamento no Brasil
 
 **1. Subir só o que um comprador encaminharia.** Antes de divulgar o site, a vitrine pública precisa esconder (ou não criar) lote sem foto, com preço zero ou com cidade a confirmar. Os primeiros 30 lotes devem ser de gente conhecida na praça, com foto de dia e cidade real: Formosa, Planaltina de Goiás, Padre Bernardo, Flores de Goiás, Cabeceiras, Planaltina/DF. Densidade em seis municípios vale mais do que presença em Goiás inteiro. O scraper pode continuar gravando; o que aparece na capa é outra decisão.
 
 **2. Tratar o Chip 3 como relacionamento, não como disparo.** Começar por um ou dois grupos em que alguém do time já está e pode responder se o produtor devolver a mensagem. A primeira frase útil já está no produto (“publiquei o seu lote”, “é grátis”, “você fala no seu WhatsApp”). Completar com a cidade e uma foto, nem que a foto seja colocada à mão nas primeiras semanas. Meta da semana 1: 20 conversas humanas, não 200 envios. Se o produtor responder “tira isso do ar”, sair na hora. Essa obediência vira reputação na loja agropecuária.
 
-**3. Levar comprador para a busca vazia de propósito.** O Radar só nasce quando a pessoa procura e não acha. Na semana de lançamento, publicar conteúdo local (status de WhatsApp, grupo de compradores, balcão de uma casa agropecuária parceira) com buscas específicas: “bezerro Nelore em Formosa”, “vaca Girolando no Entorno”. Quem não achar deixa o número. Quem achar fala com o vendedor. Os dois resultados alimentam o norte. Evitar anúncio genérico “baixe o app de gado”. O criativo é o lote, com foto, preço e cidade.
+**3. Levar comprador para a busca vazia de propósito.** O Radar só nasce quando a pessoa procura e não acha. Na semana de lançamento, publicar conteúdo (status de WhatsApp, grupo de compradores, balcão de uma casa agropecuária parceira) com buscas específicas: “bezerro Nelore em Formosa”, “vaca Girolando em Abaíra”. Quem não achar deixa o número. Quem achar fala com o vendedor. Os dois resultados alimentam o norte. Evitar anúncio genérico “baixe o app de gado”. O criativo é o lote, com foto, preço e cidade.
 
 ### Monetização futura, na ordem em que o mercado aguenta
 
@@ -220,7 +220,7 @@ A isenção de comissão permanece. O que se cobra é audiência e ferramenta pa
 | --- | --- | --- |
 | Vendedor PRO | Assim que 10 produtores passarem de 3 anúncios ativos | O limite, o alerta “Limite Atingido!” e o WhatsApp de assinatura já estão no app. Nos primeiros meses, ativar `is_premium` à mão, com vencimento. Sem cartão no app até o piloto provar que alguém paga |
 | Destaque de lote | Quando a vitrine tiver mais anúncio do que cabe na primeira tela | Taxa avulsa por lote no topo, por poucos dias. Combinado no WhatsApp, como o PRO. Serve para quem tem pressa (lote grande, saída de pasto) |
-| Casa de ração, farmácia veterinária, leiloeira | Quando compradores voltarem toda semana | Card patrocinado na vitrine, geolocalizado em Formosa e Entorno. Elas já têm o relacionamento com o produtor e podem ser o canal de distribuição do app, não só o anunciante |
+| Casa de ração, farmácia veterinária, leiloeira | Quando compradores voltarem toda semana | Card patrocinado na vitrine. Elas já têm o relacionamento com o produtor e podem ser o canal de distribuição do app, não só o anunciante |
 | Freteiro de gado | Quando existir rota recorrente de lote fechado | Oferta ao lado do anúncio vendido ou da ficha (“precisa de caminhão até o DF?”). Só depois de haver venda de verdade, senão é anúncio de frete num site vazio |
 | AdMob e destaque automático | Por último | Banner cedo demais barateia a marca num público que já desconfia de golpe |
 

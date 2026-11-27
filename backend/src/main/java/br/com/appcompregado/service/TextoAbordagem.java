@@ -22,7 +22,7 @@ public final class TextoAbordagem {
 
     public static String ofertaLink() {
         return "Que bom. A gente montou esse lote na vitrine, com as fotos do grupo, "
-                + "pra quem procura na região achar mais fácil. Quer que eu te mande o link pra você ver se ficou certo?";
+                + "pra quem procura no Brasil achar mais fácil. Quer que eu te mande o link pra você ver se ficou certo?";
     }
 
     /**
@@ -35,7 +35,7 @@ public final class TextoAbordagem {
         return "Olá! Aqui é da equipe do CompreGado. Organizei seu lote de "
                 + lote(anuncio.getQuantidade(), rotulo)
                 + emCidade(cidade).replaceFirst(",$", "")
-                + " e coloquei no app pra quem procura na região achar mais fácil. "
+                + " e coloquei no app pra quem procura no Brasil achar mais fácil. "
                 + "Quer que eu te mande o link pra você conferir?";
     }
 

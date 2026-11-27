@@ -22,8 +22,10 @@
 .foto {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: auto;
+  aspect-ratio: var(--foto-proporcao, 4 / 3);
   object-fit: cover;
+  object-position: center;
   background: var(--ion-color-step-100, var(--ion-background-color-step-100));
 }
 
@@ -82,13 +84,11 @@ ion-card-content {
 
 .preco {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: clamp(1.15rem, 4.8vw, 1.45rem);
   font-weight: 800;
   line-height: 1.2;
   color: var(--ion-color-success);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .complemento {

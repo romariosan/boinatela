@@ -3,8 +3,10 @@ package br.com.appcompregado.service;
 import br.com.appcompregado.domain.AlertaBusca;
 import br.com.appcompregado.domain.enums.Raca;
 import br.com.appcompregado.repository.AlertaBuscaRepository;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,14 +21,17 @@ public class AlertaMatchService {
 
     private final AlertaBuscaRepository alertas;
     private final WhatsAppSystemService chipSistema;
+    private final RadarNovidadeService novidades;
     private final boolean habilitado;
 
     public AlertaMatchService(
             AlertaBuscaRepository alertas,
             WhatsAppSystemService chipSistema,
+            RadarNovidadeService novidades,
             @Value("${compregado.radar.enabled:true}") boolean habilitado) {
         this.alertas = alertas;
         this.chipSistema = chipSistema;
+        this.novidades = novidades;
         this.habilitado = habilitado;
     }
 
@@ -36,14 +41,27 @@ public class AlertaMatchService {
         }
         List<AlertaBusca> combinados = alertas.combinar(
                 ouNada(anuncio.raca()), ouNada(anuncio.cidade()), ouNada(anuncio.categoria()));
+        Set<String> avisados = new HashSet<>();
         for (AlertaBusca alerta : combinados) {
+            if (!AlertaBuscaService.combina(alerta.getCidade(), anuncio.cidade())) {
+                continue;
+            }
             if (PhoneUtils.mesmoNumero(alerta.getWhatsapp(), anuncio.telefoneVendedor())) {
                 continue;
             }
+            String destino = PhoneUtils.normalizar(alerta.getWhatsapp());
+            if (!avisados.add(destino)) {
+                continue;
+            }
             try {
-                chipSistema.enviar(alerta.getWhatsapp(), mensagem(anuncio));
+                novidades.registrar(destino, anuncio);
             } catch (RuntimeException e) {
-                log.warn("Radar não avisou {}: {}", alerta.getWhatsapp(), e.getMessage());
+                log.warn("Radar não guardou a novidade de {}: {}", destino, e.getMessage());
+            }
+            try {
+                chipSistema.enviar(destino, mensagem(anuncio));
+            } catch (RuntimeException e) {
+                log.warn("Radar não avisou {}: {}", destino, e.getMessage());
             }
         }
     }
@@ -52,8 +70,10 @@ public class AlertaMatchService {
         String quantidade = anuncio.quantidade() != null && anuncio.quantidade() > 0
                 ? anuncio.quantidade() + " cab. de " + rotulo(anuncio.raca())
                 : "um lote de " + rotulo(anuncio.raca());
-        String cidade = anuncio.cidade() == null || anuncio.cidade().isBlank() ? "sua região" : anuncio.cidade();
-        return "Opa! O Radar do CompreGado achou o gado que você procurava em " + cidade + ": "
+        String onde = anuncio.cidade() == null || anuncio.cidade().isBlank()
+                ? "no Brasil"
+                : "em " + anuncio.cidade();
+        return "Opa! O Radar do CompreGado achou o gado que você procurava " + onde + ": "
                 + quantidade + ". Confira no link antes que seja vendido: " + anuncio.link();
     }
 

@@ -1,3 +1,33 @@
+.lista {
+  display: flex;
+  flex-direction: column;
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--ion-color-step-150, rgba(255, 255, 255, 0.08));
+  background: transparent;
+  color: var(--ion-text-color);
+  font: inherit;
+  text-align: start;
+
+  span {
+    flex: 1;
+  }
+
+  ion-icon {
+    flex: 0 0 auto;
+    font-size: 1.25rem;
+  }
+}
+
 .aviso {
   padding: 16px;
   text-align: center;

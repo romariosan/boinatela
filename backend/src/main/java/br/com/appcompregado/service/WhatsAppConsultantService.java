@@ -18,8 +18,8 @@ public class WhatsAppConsultantService {
 
     private static final String[] SAUDACAO = {"Olá", "Oi", "Bom dia", "Boa tarde"};
     private static final String[] INTRO_APRESENTACAO = {
-        "Aqui é do CompreGado, classificado de gado da região.",
-        "Sou do CompreGado. A gente publica lote de gado para comprador da região achar.",
+        "Aqui é do CompreGado, classificado de gado do Brasil.",
+        "Sou do CompreGado. A gente publica lote de gado para comprador de qualquer estado achar.",
         "Falo do CompreGado, o app de compra e venda de gado."
     };
     private static final String[] CORPO_APRESENTACAO = {
@@ -97,7 +97,7 @@ public class WhatsAppConsultantService {
                 ? "dos " + quantidade + " " + rotuloRaca(raca)
                 : "de " + rotuloRaca(raca);
         return escolher(new String[] {"Opa", "Fala"}) + " " + pessoa + "! Seu post " + lote
-                + " já está no ar na vitrine da nossa região. "
+                + " já está no ar na vitrine do CompreGado, no Brasil. "
                 + "O CompreGado não cobra comissão e a venda continua direto no seu WhatsApp. "
                 + "Dá uma olhada como ficou e clica pra reivindicar (é grátis): " + link;
     }
@@ -109,7 +109,7 @@ public class WhatsAppConsultantService {
                 : "de " + rotuloRaca(raca);
         return escolher(new String[] {"Opa", "Fala", "Tudo bem,"}) + " " + pessoa + "? "
                 + escolher(new String[] {"Vi", "Acompanhei"}) + " o seu anúncio " + lote + " lá no Facebook! "
-                + "Como o pessoal aqui da região usa muito o WhatsApp pra negociar gado, "
+                + "Como o pessoal usa muito o WhatsApp pra negociar gado, "
                 + escolher(new String[] {"organizei", "montei"}) + " uma vitrine "
                 + escolher(new String[] {"gratuita", "organizada"})
                 + " pra sua boiada no aplicativo CompreGado pra "

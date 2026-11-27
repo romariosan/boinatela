@@ -17,6 +17,7 @@
     <div class="marca-auth">
       <img src="assets/icon/logo.png" alt="CompreGado" />
     </div>
+    <p class="motivo" *ngIf="motivo">{{ motivo }}</p>
     <p>
       {{
         modo === 'cadastro' && etapaCadastro === 'codigo'

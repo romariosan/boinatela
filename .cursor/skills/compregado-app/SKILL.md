@@ -2,7 +2,7 @@
 name: compregado-app
 description: >-
   Holds full product, stack, business, and architecture context for CompreGado
-  (antigo Boi na Tela; classificados agropecuários, Formosa/GO e Entorno do DF;
+  (antigo Boi na Tela; classificados agropecuários no Brasil todo;
   appcompregado.com.br). Use whenever programming new features, designing
   Ionic/Angular screens, changing the Spring Boot API, JPA entities, Spring
   Security, WhatsApp login, deploy (Docker/Nginx), or cattle classifieds
@@ -12,7 +12,7 @@ description: >-
 # App CompreGado - Contexto do Projeto
 
 ## Resumo
-Projeto de MVP de um aplicativo de classificados agropecuários focado na região de Formosa/GO e Entorno do DF. A ideia é conectar produtores e compradores, com as transações fechadas via WhatsApp. Nome Oficial do Aplicativo (ASO): CompreGado: Venda de Gado e Bezerros (Ícone no celular: CompreGado). O app se chamava "Boi na Tela" até a troca de marca; não usar mais esse nome.
+Projeto de MVP de um aplicativo de classificados agropecuários para o Brasil todo. A ideia é conectar produtores e compradores, com as transações fechadas via WhatsApp. Nome Oficial do Aplicativo (ASO): CompreGado: Venda de Gado e Bezerros (Ícone no celular: CompreGado). O app se chamava "Boi na Tela" até a troca de marca; não usar mais esse nome.
 
 Domínio: `appcompregado.com.br` (site/PWA; `www` redireciona para ele) e `api.appcompregado.com.br` (API). appId do Capacitor: `br.com.appcompregado`.
 
@@ -26,9 +26,9 @@ A versão 1.0 não processa pagamentos. O fechamento é via WhatsApp.
 Monetização Futura: Anúncios em Destaque (taxa avulsa via PIX), Planos Premium (mensalidade para contas comerciais ilimitadas), Espaços Publicitários para lojistas (B2B) e Google AdMob.
 
 ## Estratégia de Captação e Crescimento (A Máquina)
-Agente de IA (Listener de WhatsApp): Um bot usando chip dedicado escuta grupos de negócios rurais da região, extrai informações com a API da OpenAI (título, preço, descrição, foto), cadastra no banco de dados e avisa o vendedor no PV que ele ganhou um anúncio grátis.
+Agente de IA (Listener de WhatsApp): Um bot usando chip dedicado escuta grupos de negócios rurais, extrai informações com a API da OpenAI (título, preço, descrição, foto), cadastra no banco de dados e avisa o vendedor no PV que ele ganhou um anúncio grátis.
 Tráfego Pago: Utilizar os melhores anúncios pescados pelo bot para rodar anúncios no Instagram/Facebook geolocalizados, atraindo compradores que baixam o app para pegar o número do vendedor.
-Abordagem Inicial (MVP): Começar o povoamento manualmente com grupos de Facebook focando em anúncios reais de Formosa, mandando o link para os vendedores.
+Abordagem Inicial (MVP): Começar o povoamento com anúncios reais de qualquer estado, mandando o link para os vendedores.
 
 ## O Pilar Inicial (MVP Restrito - O Laboratório)
 Para garantir foco e validação rápida, o MVP será exclusivo para Gado (Corte, Leite e Genética).
@@ -37,7 +37,7 @@ Para garantir foco e validação rápida, o MVP será exclusivo para Gado (Corte
 O banco de dados deve ser dinâmico (com todas as categorias da agronomia cadastradas), mas o App renderiza apenas o que tem estoque (count > 0).
 
 Estratégia de Lazy Login: O usuário acessa a vitrine de produtos e faz buscas livremente sem precisar de senha (Zero atrito inicial).
-Apenas publicar anúncio e reivindicar um lote exigem autenticação (OTP no WhatsApp). "Falar com o Vendedor" pede só o número, sem senha, grava o lead e abre o WhatsApp do vendedor.
+Apenas publicar anúncio e reivindicar um lote exigem autenticação (OTP no WhatsApp). "Chamar no WhatsApp" abre o wa.me do vendedor na hora, sem pedir número. Se a pessoa estiver logada, o lead usa o WhatsApp da conta.
 Autenticação: O login e cadastro (Silencioso e Rápido) é feito usando o Número do WhatsApp + Senha (Sem e-mail longo). Sessão no localStorage, chave `compregado-auth`.
 
 ## Entidades Principais no Backend (JPA - Foco em Gado)
@@ -74,7 +74,7 @@ App sempre escuro (`dark.always.css`); cores em `mobile/src/theme/variables.scss
 
 ## Como aplicar este contexto
 - Não introduzir pagamento, PIX, AdMob, planos premium ou categorias fora de gado no código do MVP, a menos que o pedido seja explícito.
-- Manter a vitrine e a busca públicas; exigir token só em "Falar com o Vendedor" e "Publicar Anúncio" (modal bottom sheet).
+- Manter a vitrine e a busca públicas. "Chamar no WhatsApp" abre o vendedor direto. Exigir token em "Publicar Anúncio" (modal bottom sheet) e "Ativar Alerta Grátis" (POST /api/alertas autenticado, número da conta).
 - Login/cadastro: WhatsApp + senha, sem e-mail.
 - App mostra só categorias com estoque (count > 0), mesmo que o banco tenha o restante da agronomia.
 - Fechamento da transação é sempre WhatsApp, nunca checkout in-app na v1.0.

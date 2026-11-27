@@ -49,8 +49,48 @@ function celularBrasileiro(valor) {
   return digitos;
 }
 
+function plataformaAtual() {
+  const forçada = String(process.env.LEITOR_PLATFORM || '').trim().toLowerCase();
+  if (forçada === 'windows' || forçada === 'win32' || forçada === 'win') {
+    return 'windows';
+  }
+  if (forçada === 'ubuntu' || forçada === 'linux') {
+    return 'ubuntu';
+  }
+  return process.platform === 'win32' ? 'windows' : 'ubuntu';
+}
+
+/** Pasta de .env, sessoes/ e qr-*. Definida pelos launchers em windows/ ou ubuntu/. */
+function raizDados() {
+  const dir = process.env.LEITOR_DATA_DIR;
+  if (dir && String(dir).trim()) {
+    return path.resolve(String(dir).trim());
+  }
+  return __dirname;
+}
+
+function resolverChromium(plataforma) {
+  const informado = process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH;
+  if (informado && fs.existsSync(informado)) {
+    return informado;
+  }
+  if (plataforma !== 'ubuntu') {
+    return undefined;
+  }
+  const candidatos = [
+    '/usr/bin/chromium-browser',
+    '/usr/bin/chromium',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/google-chrome',
+    '/snap/bin/chromium',
+  ];
+  return candidatos.find((p) => fs.existsSync(p));
+}
+
 function iniciar(nome) {
-  carregarEnv();
+  const plataforma = plataformaAtual();
+  const raiz = raizDados();
+  carregarEnv(raiz);
   const papel = PAPEIS[nome];
   if (!papel) {
     throw new Error('Chip desconhecido: ' + nome);
@@ -59,29 +99,44 @@ function iniciar(nome) {
   const API = (process.env.API_URL || 'https://appcompregado.com.br').replace(/\/$/, '');
   const ROBO = process.env.ROBO_TOKEN || '';
   const WEBHOOK = process.env.WHATSAPP_WEBHOOK_TOKEN || '';
-  const png = path.join(__dirname, `qr-${nome}.png`);
-  const html = path.join(__dirname, `qr-${nome}.html`);
+  const png = path.join(raiz, `qr-${nome}.png`);
+  const html = path.join(raiz, `qr-${nome}.html`);
+  const headlessEnv = String(process.env.PUPPETEER_HEADLESS || '').trim().toLowerCase();
+  const headless =
+    headlessEnv === 'true' || headlessEnv === '1'
+      ? true
+      : headlessEnv === 'false' || headlessEnv === '0'
+        ? false
+        : plataforma !== 'windows';
+  const executablePath = resolverChromium(plataforma);
   let paginaAberta = false;
   let ocupado = false;
+  let apiFora = false;
   process.title = papel.titulo;
 
   function log(cor, texto) {
     console.log(`${cor}[${papel.titulo}] ${texto}${RESET}`);
   }
 
+  const puppeteer = {
+    headless,
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+  };
+  if (executablePath) {
+    puppeteer.executablePath = executablePath;
+  }
+
   const client = new Client({
     authStrategy: new LocalAuth({
       clientId: nome,
-      dataPath: path.join(__dirname, 'sessoes'),
+      dataPath: path.join(raiz, 'sessoes'),
     }),
-    puppeteer: {
-      headless: false,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    },
+    puppeteer,
   });
 
   log(AMARELO, papel.texto);
-  log(AMARELO, 'Abrindo o Chrome deste chip...');
+  log(AMARELO, `Plataforma ${plataforma}; headless=${headless}; dados em ${raiz}`);
+  log(AMARELO, executablePath ? `Chromium: ${executablePath}` : 'Abrindo o Chrome deste chip...');
   if (papel.envia.length && !ROBO) {
     log(AMARELO, 'Sem ROBO_TOKEN no .env. O QR conecta, mas nada e enviado.');
   }
@@ -111,7 +166,7 @@ function iniciar(nome) {
         if (ocupado) {
           return;
         }
-        buscarFila().catch((erro) => log(VERMELHO, `[FILA] ${erro.message}`));
+        buscarFila();
       }, 3000);
     } else {
       log(VERDE, '[CONECTADO] Escutando grupos. Este chip nao envia mensagem.');
@@ -163,13 +218,19 @@ function iniciar(nome) {
   }
 
   /**
-   * Abre o HTML no app padrão.
-   * Nunca passe o título do chip ("CHIP RADAR") como executável: o Windows
-   * mostra "nao pode encontrar" e o QR nao abre. Start-Process -FilePath no
-   * arquivo .html usa a associacao do sistema (browser). Em PS antigo nao
-   * existe -LiteralPath no Start-Process.
+   * Abre o HTML no app padrão da plataforma.
+   * Windows: Start-Process / cmd start (nunca use o título do chip como executável).
+   * Ubuntu: xdg-open se houver DISPLAY; senão só imprime o caminho (VPS headless).
    */
   function abrirPaginaQr() {
+    if (plataforma === 'windows') {
+      abrirPaginaQrWindows();
+      return;
+    }
+    abrirPaginaQrUbuntu();
+  }
+
+  function abrirPaginaQrWindows() {
     const caminhoPs = String(html).replace(/'/g, "''");
     execFile(
       'powershell.exe',
@@ -182,7 +243,6 @@ function iniciar(nome) {
       ],
       (erro) => {
         if (erro) {
-          // Fallback: titulo vazio no `start` do cmd (1o "..." seria o titulo).
           execFile('cmd.exe', ['/c', 'start', '', html], (erro2) => {
             if (erro2) {
               log(VERMELHO, `[QR] Nao abriu a janela. Abra manualmente: ${html}`);
@@ -197,6 +257,25 @@ function iniciar(nome) {
         log(AMARELO, `[QR] Janela aberta. Aponte a camera para qr-${nome}.html.`);
       }
     );
+  }
+
+  function abrirPaginaQrUbuntu() {
+    const temDisplay = Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+    if (!temDisplay) {
+      log(AMARELO, `[QR] Sem display. Abra no PC ou sirva a pasta: ${html}`);
+      log(AMARELO, `[QR] PNG: ${png}`);
+      log(AMARELO, '[QR] Ex.: python3 -m http.server 8765  (depois abra /qr-' + nome + '.html)');
+      paginaAberta = true;
+      return;
+    }
+    execFile('xdg-open', [html], (erro) => {
+      if (erro) {
+        log(VERMELHO, `[QR] xdg-open falhou. Abra manualmente: ${html}`);
+        return;
+      }
+      paginaAberta = true;
+      log(AMARELO, `[QR] Janela aberta. Aponte a camera para qr-${nome}.html.`);
+    });
   }
 
   function escreverPagina(instrucao, imagem) {
@@ -572,6 +651,20 @@ function iniciar(nome) {
     log(resposta.ok ? VERDE : VERMELHO, `[ENTRADA] HTTP ${resposta.status}`);
   }
 
+  function apiIndisponivel(erro) {
+    const causa = erro && erro.cause && erro.cause.code;
+    const mensagem = String((erro && erro.message) || '');
+    return mensagem === 'fetch failed'
+      || causa === 'ECONNREFUSED'
+      || causa === 'ECONNRESET'
+      || causa === 'EHOSTUNREACH'
+      || causa === 'ENOTFOUND'
+      || causa === 'EAI_AGAIN'
+      || causa === 'ETIMEDOUT'
+      || causa === 'UND_ERR_SOCKET'
+      || causa === 'UND_ERR_CONNECT_TIMEOUT';
+  }
+
   async function buscarFila() {
     if (ocupado || !ROBO) {
       return;
@@ -579,6 +672,19 @@ function iniciar(nome) {
     ocupado = true;
     try {
       await drenarFila();
+      if (apiFora) {
+        apiFora = false;
+        log(VERDE, '[FILA] API no ar. Lendo a fila.');
+      }
+    } catch (erro) {
+      if (apiIndisponivel(erro)) {
+        if (!apiFora) {
+          apiFora = true;
+          log(AMARELO, '[FILA] API fora do ar. A fila fica guardada e eu tento de novo.');
+        }
+        return;
+      }
+      log(VERMELHO, `[FILA] ${erro.message}`);
     } finally {
       ocupado = false;
     }
@@ -682,8 +788,8 @@ function iniciar(nome) {
   }
 }
 
-function carregarEnv() {
-  const arquivo = path.join(__dirname, '.env');
+function carregarEnv(raiz = raizDados()) {
+  const arquivo = path.join(raiz, '.env');
   if (!fs.existsSync(arquivo)) {
     return;
   }

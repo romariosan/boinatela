@@ -95,7 +95,9 @@
 }
 
 .grade {
-  padding: 4px 8px 96px;
+  padding: 4px 8px calc(96px + var(--ion-safe-area-bottom, 0px));
+  max-width: 720px;
+  margin: 0 auto;
 
   ion-col {
     padding: 8px;
@@ -113,7 +115,7 @@
   }
 
   .esqueleto-foto {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: var(--foto-proporcao, 4 / 3);
     height: auto;
     --border-radius: 0;
   }

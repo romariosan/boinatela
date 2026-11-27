@@ -55,7 +55,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/categorias", "/api/cidades").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/anuncios/*/reivindicar").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/alertas").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/anuncios/*/marcar-vendido").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/anuncios").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/anuncios/*/contato").permitAll()
@@ -76,7 +75,21 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(corsProperties.getAllowedOrigins());
+        java.util.ArrayList<String> patterns = new java.util.ArrayList<>(corsProperties.getAllowedOrigins());
+        patterns.addAll(List.of(
+                "capacitor://localhost",
+                "ionic://localhost",
+                "http://localhost",
+                "https://localhost",
+                "http://localhost:*",
+                "https://localhost:*",
+                "http://127.0.0.1:*",
+                "https://compregado.local",
+                "https://appcompregado.com.br",
+                "https://www.appcompregado.com.br",
+                "https://api.appcompregado.com.br",
+                "https://*.romaapp.cloud"));
+        config.setAllowedOriginPatterns(patterns);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

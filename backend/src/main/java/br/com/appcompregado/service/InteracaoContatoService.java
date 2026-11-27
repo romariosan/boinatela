@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class InteracaoContatoService {
 
     static final String AVISO = "Aqui é o " + TextoAbordagem.PERSONAGEM + ", do CompreGado. "
-            + "Um comprador da região acabou de clicar para ver seu anúncio. "
+            + "Um comprador acabou de clicar para ver seu anúncio. "
             + "Fique atento ao seu WhatsApp.";
 
     private final AnuncioRepository anuncios;

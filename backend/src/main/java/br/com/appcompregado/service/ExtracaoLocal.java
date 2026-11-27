@@ -63,7 +63,22 @@ final class ExtracaoLocal {
                 "WHATSAPP"));
     }
 
+    /**
+     * Prioridade: "5000 cada uma" / "cadas uma 5000" antes de "N mil",
+     * para o preço por cabeça no WhatsApp ganhar de outros números do texto.
+     */
     static BigDecimal lerPreco(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        Matcher antesCada = PRECO_ANTES_CADA.matcher(texto);
+        if (antesCada.find()) {
+            return lerNumero(antesCada.group(1));
+        }
+        Matcher cada = PRECO_CADA.matcher(texto);
+        if (cada.find()) {
+            return lerNumero(cada.group(1));
+        }
         Matcher mil = PRECO_MIL.matcher(texto);
         if (mil.find()) {
             return multiplicarMil(mil.group(1));
@@ -75,14 +90,6 @@ final class ExtracaoLocal {
         Matcher reais = PRECO_REAIS.matcher(texto);
         if (reais.find()) {
             return lerNumero(reais.group(1));
-        }
-        Matcher cada = PRECO_CADA.matcher(texto);
-        if (cada.find()) {
-            return lerNumero(cada.group(1));
-        }
-        Matcher antesCada = PRECO_ANTES_CADA.matcher(texto);
-        if (antesCada.find()) {
-            return lerNumero(antesCada.group(1));
         }
         return null;
     }

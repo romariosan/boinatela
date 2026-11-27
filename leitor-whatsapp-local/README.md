@@ -1,39 +1,52 @@
-# Um arquivo por chip
+# Leitor WhatsApp local (chips CompreGado)
 
-Cada chip tem o próprio arquivo, a própria sessão e a própria janela de QR.
+Núcleo Node compartilhado + pastas por SO.
 
-| Arquivo | Janela do QR | Função |
-|---|---|---|
-| `sistema.js` | CHIP SISTEMA | Envia código e alerta |
-| `radar.js` | CHIP RADAR | Escuta grupo e publica o anúncio |
-| `consultor.js` | CHIP CONSULTOR | Avisa o produtor no privado |
+```
+leitor-whatsapp-local/
+  shared/           # comum.js, deps (npm install aqui), testes
+  windows/          # PowerShell/CMD, headless:false, abre QR no browser
+  ubuntu/           # bash/systemd, headless, QR via PNG/HTML (xdg-open ou path)
+  evolution-local/  # Docker Desktop: Evolution API + Postgres (QR no PC → webhooks Hostinger)
+  README.md
+```
 
-## Preparar
+| Pasta | Quando usar |
+|---|---|
+| `windows/` | PC Windows (fluxo atual com janela do Chrome + Start-Process) |
+| `ubuntu/` | VPS/desktop Linux (scripts bash; QR sem PowerShell) |
+| `shared/` | Código e `node_modules` — não precisa subir chips daqui no dia a dia |
+| `evolution-local/` | **Teste na máquina Windows** (Docker Desktop): Evolution + Postgres, QR no PC (IP BR) → webhooks Hostinger — ver [evolution-local/README.md](evolution-local/README.md) |
 
-```powershell
-cd C:\Users\romar\OneDrive\Documentos\leitor-whatsapp-local
+Cada plataforma tem o próprio `.env`, `sessoes/` e `qr-*`. Os launchers (`sistema.js` / `radar.js` / `consultor.js`) apontam para `../shared/comum` e definem `LEITOR_PLATFORM` + `LEITOR_DATA_DIR`.
+
+## Instalação (uma vez)
+
+```bash
+cd shared
 npm install
-copy .env.example .env
 ```
 
-No `.env`, preencha `ROBO_TOKEN` e `WHATSAPP_WEBHOOK_TOKEN` com os valores de `/etc/compregado/api.env` na VPS.
+Depois configure o SO:
 
-## Subir
+- Windows: ver [windows/README.md](windows/README.md)
+- Ubuntu: ver [ubuntu/README.md](ubuntu/README.md)
 
-Os três de uma vez:
+Webhooks/API (`API_URL`, tokens) continuam iguais ao `.env.example` — não mudam com a pasta.
+
+### Evolution no Docker — teste na máquina Windows
+
+Se a Evolution da VPS (França) falhar no QR, rode o stack no **Docker Desktop do Windows**:
 
 ```powershell
-.\iniciar-chips.ps1
+cd evolution-local
+# Docker Desktop precisa estar aberto (ícone verde)
+copy .env.example .env   # troque CHANGE_ME (chaves locais + tokens Hostinger se for webhook)
+.\subir.ps1
+# Manager: http://localhost:8081/manager
+.\criar-instancias.ps1
+# Leia o QR no Manager → WhatsApp → Aparelhos conectados
+.\parar.ps1
 ```
 
-Ou um só, para testar o código:
-
-```powershell
-node sistema.js
-```
-
-Abre uma página grande com o nome do chip. No celular desse número: **Aparelhos conectados** → **Conectar um aparelho** → leia o QR da página. Quando conectar, a página muda para **Conectado**.
-
-Sistema e consultor ficam fora dos grupos. O radar é o número que entra nos grupos.
-
-Se o celular disser “tente mais tarde”, feche essa janela e espere. Não gere outro QR em seguida.
+Passo a passo do zero ao QR: [evolution-local/README.md](evolution-local/README.md).

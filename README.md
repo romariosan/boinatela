@@ -35,7 +35,7 @@ Get-NetTCPConnection -LocalPort 8080 -State Listen | ForEach-Object { Stop-Proce
 
 # CompreGado
 
-MVP de classificados agropecuários para Formosa/GO e Entorno do DF. A vitrine é pública; login (WhatsApp + senha) só entra para **Falar com o vendedor** ou **Publicar anúncio**. O fechamento da venda é pelo WhatsApp — sem pagamento in-app na v1.0.
+MVP de classificados agropecuários para o Brasil todo. A vitrine é pública; login (WhatsApp + senha) só entra para **Falar com o vendedor** ou **Publicar anúncio**. O fechamento da venda é pelo WhatsApp — sem pagamento in-app na v1.0.
 
 Domínio: [appcompregado.com.br](https://appcompregado.com.br) (site/PWA) e `api.appcompregado.com.br` (API). App nativo: appId `br.com.appcompregado`. Nome ASO: **CompreGado: Venda de Gado e Bezerros**.
 

@@ -7,6 +7,7 @@
       </div>
     </ion-title>
     <ion-buttons slot="end">
+      <app-sino-alertas></app-sino-alertas>
       <ion-button
         class="botao-tema"
         (click)="tema.alternar()"
@@ -48,7 +49,7 @@
     </button>
   </nav>
 
-  <ion-grid class="grade" fixed *ngIf="carregando && !anuncios.length" aria-busy="true" aria-label="Carregando anúncios">
+  <ion-grid class="grade" *ngIf="carregando && !anuncios.length" aria-busy="true" aria-label="Carregando anúncios">
     <ion-row>
       <ion-col *ngFor="let item of esqueletos" size="12" size-md="6">
         <div class="esqueleto">
@@ -61,7 +62,7 @@
     </ion-row>
   </ion-grid>
 
-  <ion-grid class="grade" fixed *ngIf="anuncios.length">
+  <ion-grid class="grade" *ngIf="anuncios.length">
     <ion-row>
       <ion-col *ngFor="let anuncio of anuncios; trackBy: porId" size="12" size-md="6">
         <app-anuncio-card [anuncio]="anuncio" (abrir)="verDetalhes($event)"></app-anuncio-card>

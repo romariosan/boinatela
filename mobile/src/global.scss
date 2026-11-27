@@ -56,8 +56,29 @@ ion-button[size="small"] {
   font-size: 0.9rem;
 }
 
+/* Proporção da foto do lote. Celular baixo (SE, muitos Android 16:9) usa uma faixa
+   mais larga para o título não sumir atrás do botão. Celular alto e estreito
+   (a maioria dos aparelhos novos) sobe a foto para ocupar a tela, senão o animal
+   fica pequeno e a imagem parece sem nitidez. */
+:root {
+  --foto-proporcao: 4 / 3;
+}
+
+@media (max-height: 700px) {
+  :root {
+    --foto-proporcao: 16 / 9;
+  }
+}
+
+@media (min-height: 800px) and (max-width: 520px) {
+  :root {
+    --foto-proporcao: 4 / 5;
+  }
+}
+
 ion-tab-bar {
-  height: 64px;
+  height: calc(64px + var(--ion-safe-area-bottom, 0px));
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
 }
 
 ion-tab-button {
@@ -113,6 +134,37 @@ ion-alert.alerta-plano-pro {
   }
 
   .alert-button.botao-assinar-pro {
+    background: var(--color-whatsapp);
+    color: var(--color-whatsapp-contrast);
+    font-weight: 700;
+  }
+}
+
+/* Alerta do radar: a ação de entrar fica em destaque, o desistir fica embaixo. */
+ion-alert.alerta-radar {
+  .alert-button-group {
+    flex-direction: column-reverse;
+    gap: 8px;
+    padding: 8px 16px 16px;
+  }
+
+  .alert-button {
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .alert-button-group .alert-button .alert-button-inner {
+    justify-content: center;
+  }
+
+  .alert-button-role-cancel {
+    color: var(--ion-text-color);
+  }
+
+  .alert-button.botao-seguir {
     background: var(--color-whatsapp);
     color: var(--color-whatsapp-contrast);
     font-weight: 700;

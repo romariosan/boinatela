@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Municípios de Goiás, Entorno do DF e cidades de MG vizinhas, além de estados
+ * Municípios usados para ler cidade no texto do grupo, além de estados
  * citados sem município (Minas Gerais, Distrito Federal).
  * "Goiás" (a cidade) fica de fora: quase todo grupo escreve o estado e cairia na cidade errada.
  * Sem match em texto nem no grupo → {@link #SEM_CIDADE} = "Local a combinar" (nunca inventa Formosa).
@@ -47,6 +47,11 @@ public final class CidadesGoias {
         APELIDOS.put("cabeceira goias", cabeceiras);
         APELIDOS.put("cabeceira go", cabeceiras);
         APELIDOS.put("cabeceira", cabeceiras);
+
+        Local abadiania = new Local("Abadiânia", "GO");
+        APELIDOS.put("abadiania goias", abadiania);
+        APELIDOS.put("abadiania go", abadiania);
+        APELIDOS.put("abadiania", abadiania);
 
         for (String cidade : List.of(
                 "Abadia de Goiás", "Abadiânia", "Acreúna", "Adelândia", "Água Fria de Goiás", "Água Limpa",

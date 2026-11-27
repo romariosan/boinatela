@@ -4,7 +4,7 @@ import { RefresherCustomEvent } from '@ionic/angular/lazy';
 import { Observable } from 'rxjs';
 import { Anuncio, CategoriaAnimal, CategoriaEstoque, ROTULOS } from '../models/anuncio';
 import { AnuncioService } from '../services/anuncio.service';
-import { pedidoNaoSaiu, registrarFalhaHttp } from '../services/conexao.service';
+import { registrarFalhaHttp, semInternet } from '../services/conexao.service';
 import { AtalhoBuscaService } from '../services/atalho-busca.service';
 import { TemaService } from '../services/tema.service';
 
@@ -82,7 +82,7 @@ export class Tab1Page {
       this.salvarCache(anuncios, categorias);
     } catch (erro) {
       registrarFalhaHttp('vitrine', erro);
-      const semConexao = pedidoNaoSaiu(erro);
+      const semConexao = await semInternet(erro);
       this.atualizar(() => {
         this.falha = semConexao ? 'sem-conexao' : 'servidor';
         this.carregando = false;

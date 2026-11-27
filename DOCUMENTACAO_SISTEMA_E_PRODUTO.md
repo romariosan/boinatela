@@ -1,6 +1,6 @@
 # CompreGado — Documentação do sistema e do produto
 
-Classificados de gado (corte, leite e genética) para Formosa/GO e o Entorno do DF. O negócio fecha no WhatsApp; o app não cobra, não processa PIX e não tem checkout. Marca oficial: **CompreGado: Venda de Gado e Bezerros**. Domínios: `appcompregado.com.br` (PWA) e `api.appcompregado.com.br` (API). appId Capacitor: `br.com.appcompregado`.
+Classificados de gado (corte, leite e genética) para o Brasil todo. O negócio fecha no WhatsApp; o app não cobra, não processa PIX e não tem checkout. Marca oficial: **CompreGado: Venda de Gado e Bezerros**. Domínios: `appcompregado.com.br` (PWA) e `api.appcompregado.com.br` (API). appId Capacitor: `br.com.appcompregado`.
 
 | Camada | Onde | Stack |
 | --- | --- | --- |
@@ -160,9 +160,9 @@ Compartilhar usa `{webBaseUrl}/lote/{id}`.
 
 ### 2.5 Radar de Demanda (“Me avise”)
 
-`POST /api/alertas` é público. Corpo: `whatsapp`, `raca`, `categoriaPilar`, `cidade`. O WhatsApp passa por `PhoneUtils`. Pelo menos um critério. Duplicata do mesmo número + mesmos filtros devolve o alerta que já existe. Máximo **10 alertas ativos** por número (429).
+`POST /api/alertas` exige login. Corpo: `raca`, `categoriaPilar`, `cidade`. O WhatsApp é o da conta (`PhoneUtils`), não um número digitado. Pelo menos um critério. Duplicata do mesmo número + mesmos filtros devolve o alerta que já existe. Máximo **10 alertas ativos** por número (429).
 
-Na Busca (`/tabs/tab2`), lista vazia mostra o card “Não encontrou o gado que procura?”. **Ativar Alerta Grátis** abre o modal de WhatsApp. A busca não tem filtro de raça: a raça sai do texto livre quando ele coincide com um rótulo (`Nelore`, `Angus`, …). Sem categoria, cidade nem raça reconhecida, o app avisa e não chama a API.
+Na Busca (`/tabs/tab2`), lista vazia mostra o card “Não encontrou o gado que procura?”. **Ativar Alerta Grátis** usa o WhatsApp da sessão. Deslogado, abre o login e só cria o alerta depois que a pessoa entra. A busca não tem filtro de raça: a raça sai do texto livre quando ele coincide com um rótulo (`Nelore`, `Angus`, …). Sem categoria, cidade nem raça reconhecida, o app avisa e não chama a API.
 
 Quando um anúncio é criado (publicação ou captura), `AlertaNotificador` espera o commit e chama `AlertaMatchService` numa thread separada. Combina alerta ativo se raça **ou** cidade **ou** categoria coincidir (comparação sem diferenciar maiúsculas; campo vazio não casa). Não avisa o próprio vendedor. Mensagem no **Chip 1**:
 
@@ -172,9 +172,9 @@ Quando um anúncio é criado (publicação ou captura), `AlertaNotificador` espe
 
 ### 2.6 Retenção e ciclo de vida
 
-**Clique de contato.** No detalhe, “Falar com o Vendedor” exige login, chama em segundo plano `POST /api/anuncios/{id}/registrar-intere-contato` (autenticado) e abre o `wa.me` devolvido por `POST /api/anuncios/{id}/contato`. O endpoint de clique incrementa `quantidadeCliquesContato`. Se houver celular do vendedor (`telefoneVendedorOriginal` ou WhatsApp do dono, nunca a conta `00000000000`), o **Chip 3** manda, depois do commit:
+**Clique de contato.** No detalhe, “Chamar no WhatsApp” abre na hora o `wa.me` devolvido por `POST /api/anuncios/{id}/contato`. Não pede o número do comprador. Se a pessoa estiver logada, o corpo manda o WhatsApp da conta e grava o lead; deslogado, o corpo vai sem número e não grava lead. O endpoint incrementa `quantidadeCliquesContato`. Se houver celular do vendedor (`telefoneVendedorOriginal` ou WhatsApp do dono, nunca a conta `00000000000`), o **Chip 3** manda, depois do commit:
 
-> Aqui é o Antonio, do CompreGado. Um comprador da região acabou de clicar para ver seu anúncio. Fique atento ao seu WhatsApp!
+> Aqui é o Antonio, do CompreGado. Um comprador acabou de clicar para ver seu anúncio. Fique atento ao seu WhatsApp!
 
 Falha no envio não desfaz a contagem.
 
@@ -203,7 +203,7 @@ Não há cobrança no app. Quem não é `isPremium` pode ter no máximo 3 anúnc
 | Superfície | O que faz |
 | --- | --- |
 | Vitrine `/tabs/tab1` | Lista pública só do que está `ATIVO`. Categorias com estoque (`GET /api/categorias`): Bezerro, Garrote, Vaca, Touro. Cidades com estoque (`GET /api/cidades`). Cache local quando a rede cai. Modo sol (classe `modo-sol`, chave `compregado-modo-sol`) para leitura no campo |
-| Busca `/tabs/tab2` | Texto, categoria, UF e cidade. UF padrão da região. Lista vazia abre o Radar |
+| Busca `/tabs/tab2` | Texto, categoria, UF e cidade. Qualquer estado do Brasil. Lista vazia abre o Radar |
 | Publicar `/tabs/publicar` e editar `/tabs/editar/:id` | Multipart: até 5 fotos (a primeira é a capa), título, descrição, preço, cidade `Cidade - UF` (municípios via IBGE), categoria, aptidão (`CORTE`, `LEITE`, `REPRODUCAO`), raça (14 valores, inclusive `MISTO` e `OUTRA`), tipo de venda (`CABECA`, `KG`, `LOTE`), quantidade e peso médio. Exige login e WhatsApp verificado |
 | Fila offline | Publicação sem rede entra numa fila local e sobe quando o sinal volta. Vários estouros de limite mostram o paywall uma vez só |
 | Conta `/tabs/tab3` | Perfil, confirmar WhatsApp, publicar, meus anúncios (pausar, marcar vendido, excluir, editar), pendentes da fila, alterar senha `/tabs/alterar-senha` |
@@ -242,7 +242,7 @@ Permissão “público” na Security ainda pode exigir `X-Webhook-Token`. “Au
 | POST | `/api/anuncios/{id}/registrar-intere-contato` | Autenticado | Clique silencioso; Chip 3 avisa o vendedor. 204 |
 | POST | `/api/anuncios/{id}/reivindicar` | Público | OTP de 6 dígitos do dono do lote capturado |
 | PUT | `/api/anuncios/{id}/marcar-vendido?token=` | Público na Security; dono **ou** token HMAC | `/lote/:id/vendido` |
-| POST | `/api/alertas` | Público | Radar na Busca vazia |
+| POST | `/api/alertas` | Autenticado | Radar na Busca vazia; WhatsApp da conta |
 | POST | `/api/webhook/whatsapp` | Público + `X-Webhook-Token` | Simulação da verificação reversa |
 | POST | `/api/webhook/evolution` | Público + `X-Webhook-Token` | Evolution `MESSAGES_UPSERT` da verificação |
 | POST | `/api/webhook/whatsapp-scraper` | Público + `X-Webhook-Token` | Chip 2 |

@@ -1,6 +1,5 @@
 package br.com.appcompregado.web.dto;
 
-import jakarta.validation.constraints.NotBlank;
-
-public record ContatoLeadRequest(@NotBlank String whatsapp) {
+/** WhatsApp do comprador é opcional: logado, a conta vira lead; deslogado, só abre o vendedor. */
+public record ContatoLeadRequest(String whatsapp) {
 }

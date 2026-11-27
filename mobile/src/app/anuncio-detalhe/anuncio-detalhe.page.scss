@@ -3,8 +3,9 @@
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--foto-proporcao, 4 / 3);
   object-fit: cover;
+  object-position: center;
 }
 
 .galeria {
@@ -240,6 +241,39 @@
   font-size: 1.05rem;
 }
 
+.rodape-dono {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+
+  span {
+    font-size: 0.95rem;
+    color: var(--ion-color-medium);
+    white-space: nowrap;
+  }
+}
+
+/* No celular o botão do WhatsApp come a linha e corta o preço. Empilha os dois. */
+@media (max-width: 480px) {
+  .rodape,
+  .rodape-dono {
+    flex-wrap: wrap;
+  }
+
+  .rodape-preco,
+  .rodape-dono,
+  .botao-contato {
+    flex: 1 1 100%;
+  }
+
+  .rodape-preco strong,
+  .rodape-preco span,
+  .rodape-dono span {
+    white-space: normal;
+  }
+}
+
 .esqueleto {
   ion-skeleton-text {
     margin: 0 0 12px;
@@ -247,7 +281,7 @@
   }
 
   .esqueleto-foto {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: var(--foto-proporcao, 4 / 3);
     height: auto;
     max-width: 640px;
     margin: 0 auto;

@@ -53,7 +53,7 @@ public class DataSeeder {
                     vendedor));
             anuncioRepository.save(anuncio(
                     "Vacas Girolando leiteiras",
-                    "Vacas em lactação, média 18 litros/dia. Ideal para sítio no Entorno.",
+                    "Vacas em lactação, média 18 litros/dia. Ideal para produção de leite.",
                     new BigDecimal("6500.00"),
                     "Planaltina - GO",
                     CategoriaAnimal.VACA,

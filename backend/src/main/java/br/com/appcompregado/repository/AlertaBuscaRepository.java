@@ -12,16 +12,38 @@ public interface AlertaBuscaRepository extends JpaRepository<AlertaBusca, Long> 
     Optional<AlertaBusca> findByWhatsappAndRacaAndCategoriaPilarAndCidadeAndAtivoTrue(
             String whatsapp, String raca, String categoriaPilar, String cidade);
 
+    Optional<AlertaBusca> findByWhatsappAndRacaAndCategoriaPilarAndCidade(
+            String whatsapp, String raca, String categoriaPilar, String cidade);
+
+    List<AlertaBusca> findByWhatsappOrderByDataCriacaoDesc(String whatsapp);
+
     long countByWhatsappAndAtivoTrue(String whatsapp);
 
+    long countByWhatsapp(String whatsapp);
+
+    /**
+     * Cidade em branco casa com qualquer anúncio. Sigla de 2 letras casa com o sufixo " - UF".
+     * Município ("Cidade - UF", inclusive "Goiás - GO") casa só por igualdade.
+     * Frases antigas sem município continuam valendo para qualquer cidade.
+     */
     @Query("""
             SELECT a FROM AlertaBusca a
             WHERE a.ativo = true
+              AND (a.raca = '' OR LOWER(a.raca) = LOWER(:raca))
               AND (
-                (a.raca <> '' AND LOWER(a.raca) = LOWER(:raca))
-                OR (a.cidade <> '' AND LOWER(a.cidade) = LOWER(:cidade))
-                OR (a.categoriaPilar <> '' AND LOWER(a.categoriaPilar) = LOWER(:categoria))
+                a.cidade = ''
+                OR LOWER(a.cidade) = LOWER(:cidade)
+                OR (
+                  LENGTH(a.cidade) = 2
+                  AND LOWER(:cidade) LIKE CONCAT('% - ', LOWER(a.cidade))
+                )
+                OR LOWER(a.cidade) IN (
+                  'entorno', 'entorno do df', 'entorno df',
+                  'todo o estado', 'todas as cidades', 'qualquer cidade'
+                )
               )
+              AND (a.categoriaPilar = '' OR LOWER(a.categoriaPilar) = LOWER(:categoria))
+              AND (a.raca <> '' OR a.cidade <> '' OR a.categoriaPilar <> '')
             """)
     List<AlertaBusca> combinar(
             @Param("raca") String raca,

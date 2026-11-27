@@ -9,7 +9,11 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import org.hibernate.annotations.ColumnDefault;
 
-/** Comprador que pediu aviso quando aparecer um lote com esta raça, categoria ou cidade. */
+/**
+ * Comprador que pediu aviso de um lote com esta raça e/ou categoria.
+ * Cidade vazia: qualquer município ("Cidade - UF"). Sigla ("GO"): todas as cidades dessa UF.
+ * "Formosa - GO" é só o município. "Goiás - GO" é a cidade de Goiás, não o estado.
+ */
 @Entity
 @Table(name = "alerta_busca")
 public class AlertaBusca {

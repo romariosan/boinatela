@@ -50,11 +50,14 @@ export class AdminDashboardPage implements OnInit {
   ];
 
   readonly etapasFunil: EtapaFunil[] = [
-    { id: 'CAPTADO', curto: '1', rotulo: 'Captado' },
-    { id: 'PROCESSADO', curto: '2', rotulo: 'Processado' },
-    { id: 'AGUARDANDO_REIVINDICACAO', curto: '3', rotulo: 'Aguard. reivindicação' },
-    { id: 'PUBLICADO', curto: '4', rotulo: 'Publicado' },
+    { id: 'CAPTADO', curto: 'Cap', rotulo: 'Captado' },
+    { id: 'PROCESSADO', curto: 'Proc', rotulo: 'Processado' },
+    { id: 'AGUARDANDO_REIVINDICACAO', curto: 'Aguard', rotulo: 'Aguard. reivindicação' },
+    { id: 'PUBLICADO', curto: 'Pub', rotulo: 'Publicado' },
   ];
+
+  /** Índice da foto em destaque por id do anúncio (galeria do card). */
+  private readonly fotoIndice: Record<number, number> = {};
 
   /** Amostra só quando a fila real está vazia — cidades dos cenários de QA. */
   private readonly amostraModeracao: AdminAnuncio[] = [
@@ -228,6 +231,78 @@ export class AdminDashboardPage implements OnInit {
   etapaAtiva(item: AdminAnuncio, etapa: EtapaFunil): boolean {
     const ordem = this.etapasFunil.map(e => e.id);
     return ordem.indexOf(etapa.id) <= ordem.indexOf(this.etapaFunil(item));
+  }
+
+  /** Lista de fotos do card: API `fotos` + capa, sem repetir URL. */
+  fotosDo(item: AdminAnuncio): string[] {
+    const vistas = new Set<string>();
+    const lista: string[] = [];
+    const acrescentar = (url?: string | null) => {
+      const limpa = (url ?? '').trim();
+      if (!limpa || vistas.has(limpa)) {
+        return;
+      }
+      vistas.add(limpa);
+      lista.push(limpa);
+    };
+    acrescentar(item.urlFotoPrincipal);
+    for (const foto of item.fotos ?? []) {
+      acrescentar(foto);
+    }
+    return lista;
+  }
+
+  fotoAtual(item: AdminAnuncio): string | null {
+    const fotos = this.fotosDo(item);
+    if (!fotos.length) {
+      return null;
+    }
+    const i = this.indiceFoto(item);
+    return fotos[i] ?? fotos[0];
+  }
+
+  indiceFoto(item: AdminAnuncio): number {
+    const fotos = this.fotosDo(item);
+    if (!fotos.length) {
+      return 0;
+    }
+    const atual = this.fotoIndice[item.id] ?? 0;
+    return Math.min(Math.max(atual, 0), fotos.length - 1);
+  }
+
+  escolherFoto(item: AdminAnuncio, indice: number, ev?: Event): void {
+    ev?.preventDefault();
+    ev?.stopPropagation();
+    const fotos = this.fotosDo(item);
+    if (!fotos.length) {
+      return;
+    }
+    const i = Math.min(Math.max(indice, 0), fotos.length - 1);
+    this.atualizar(() => {
+      this.fotoIndice[item.id] = i;
+    });
+  }
+
+  fotoAnterior(item: AdminAnuncio, ev?: Event): void {
+    ev?.preventDefault();
+    ev?.stopPropagation();
+    const n = this.fotosDo(item).length;
+    if (n < 2) {
+      return;
+    }
+    const atual = this.indiceFoto(item);
+    this.escolherFoto(item, (atual - 1 + n) % n);
+  }
+
+  fotoProxima(item: AdminAnuncio, ev?: Event): void {
+    ev?.preventDefault();
+    ev?.stopPropagation();
+    const n = this.fotosDo(item).length;
+    if (n < 2) {
+      return;
+    }
+    const atual = this.indiceFoto(item);
+    this.escolherFoto(item, (atual + 1) % n);
   }
 
   /** Fetch no web sai fora do NgZone; sem isso a tela fica em "Carregando…". */

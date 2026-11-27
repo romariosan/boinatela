@@ -489,7 +489,11 @@ public class ScraperAnuncioService {
         if (extraido.titulo() != null && !extraido.titulo().isBlank()) {
             anuncio.setTitulo(limitar(extraido.titulo(), 180));
         }
-        if (extraido.preco() != null && extraido.preco().signum() > 0) {
+        // Preço explícito no texto ("5000 cada uma") ganha da Gemini e do valor antigo (14 dias).
+        BigDecimal precoNoTexto = ExtracaoLocal.lerPreco(texto);
+        if (precoNoTexto != null && precoNoTexto.signum() > 0) {
+            anuncio.setPreco(precoNoTexto);
+        } else if (extraido.preco() != null && extraido.preco().signum() > 0) {
             anuncio.setPreco(extraido.preco());
         }
         if (extraido.raca() != null) {

@@ -1,6 +1,7 @@
-/** Lado maior da foto enviada: nítida na tela do celular e com ~10x menos dados que a foto da câmera. */
-const LADO_MAXIMO = 1600;
-const QUALIDADE_JPEG = 0.82;
+/** Lado maior da foto enviada. 1920 cobre a tela cheia de um celular 3x (cerca de 430 px × 3)
+ *  sem o peso de uma foto crua de câmera. */
+const LADO_MAXIMO = 1920;
+const QUALIDADE_JPEG = 0.86;
 /** Abaixo disso e já no tamanho certo, recomprimir só perderia qualidade. */
 const TAMANHO_JA_LEVE = 500 * 1024;
 
@@ -32,6 +33,8 @@ export async function comprimirImagem(arquivo: File): Promise<File> {
       return arquivo;
     }
     // PNG com transparência viraria fundo preto no JPEG.
+    contexto.imageSmoothingEnabled = true;
+    contexto.imageSmoothingQuality = 'high';
     contexto.fillStyle = '#ffffff';
     contexto.fillRect(0, 0, canvas.width, canvas.height);
     contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);

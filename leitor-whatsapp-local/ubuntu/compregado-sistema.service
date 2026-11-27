@@ -1,0 +1,17 @@
+[Unit]
+Description=CompreGado chip SISTEMA (codigo de cadastro)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/compregado-chip/ubuntu
+Environment=LEITOR_PLATFORM=ubuntu
+Environment=PUPPETEER_HEADLESS=true
+EnvironmentFile=/opt/compregado-chip/ubuntu/.env
+ExecStart=/usr/bin/node sistema.js
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

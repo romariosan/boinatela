@@ -25,7 +25,7 @@ export class PlanoProService {
       const alerta = await this.alertCtrl.create({
         header: 'Limite Atingido!',
         message:
-          'Parece que você é um vendedor frequente. Torne-se um Vendedor PRO para ter anúncios ilimitados e destaque na região!',
+          'Parece que você é um vendedor frequente. Torne-se um Vendedor PRO para ter anúncios ilimitados e destaque no Brasil!',
         cssClass: 'alerta-plano-pro',
         buttons: [
           { text: 'Cancelar', role: 'cancel' },

@@ -102,4 +102,21 @@ class CidadeAntiAlucinacaoTest {
                     assertThat(e.preco()).isEqualByComparingTo("6700");
                 });
     }
+
+    @Test
+    void textoAbadianiaCincoMilCadaUma() {
+        // Bug real: "5000 cada uma" gravava 8500 (preço antigo / Gemini).
+        String frase = "Bom dia estou vendendo vacas nelore está em abadiania 5000 cada uma";
+        String gravada = ScraperAnuncioService.cidadeDoTextoOuPadrao(
+                frase, null, null, CidadesGoias.SEM_CIDADE, "GO", "Pecuária Forte");
+        assertThat(gravada).isEqualTo("Abadiânia - GO");
+        assertThat(ExtracaoLocal.extrair(frase, null, null))
+                .isPresent()
+                .get()
+                .satisfies(e -> {
+                    assertThat(e.cidade()).isEqualTo("Abadiânia");
+                    assertThat(e.preco()).isEqualByComparingTo("5000");
+                });
+        assertThat(ExtracaoLocal.lerPreco("vacas a 5 mil cada")).isEqualByComparingTo("5000");
+    }
 }

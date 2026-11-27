@@ -35,13 +35,8 @@ export const UFS: readonly Uf[] = [
   { sigla: 'TO', nome: 'Tocantins' },
 ];
 
-const UFS_DA_REGIAO = ['DF', 'GO'];
-
-/** DF e GO no topo (Formosa e Entorno do DF), depois as demais em ordem alfabética. */
-export const UFS_REGIAO: readonly Uf[] = [
-  ...UFS_DA_REGIAO.map(sigla => UFS.find(uf => uf.sigla === sigla)!),
-  ...UFS.filter(uf => !UFS_DA_REGIAO.includes(uf.sigla)),
-];
+/** Estados em ordem alfabética. O classificado vale para o Brasil todo. */
+export const UFS_REGIAO: readonly Uf[] = UFS;
 
 /** Usado quando a API do IBGE não responde (sem internet, por exemplo). */
 export const CIDADES_PRINCIPAIS: Readonly<Record<string, readonly string[]>> = {

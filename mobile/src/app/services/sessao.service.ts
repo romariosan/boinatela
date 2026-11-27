@@ -10,14 +10,15 @@ export class SessaoService {
     private readonly modalCtrl: ModalController
   ) {}
 
-  async exigirLogin(): Promise<boolean> {
+  async exigirLogin(motivo = ''): Promise<boolean> {
     if (this.auth.logado) {
       return true;
     }
     const modal = await this.modalCtrl.create({
       component: AuthModalComponent,
-      breakpoints: [0, 0.75, 1],
-      initialBreakpoint: 0.75,
+      componentProps: { motivo },
+      breakpoints: [0, 0.85, 1],
+      initialBreakpoint: motivo ? 0.85 : 0.75,
       handle: true,
     });
     await modal.present();

@@ -1,0 +1,13 @@
+{
+  "name": "leitor-whatsapp-local",
+  "private": true,
+  "description": "Núcleo compartilhado dos chips WhatsApp. Instale aqui; rode pelos launchers em ../windows ou ../ubuntu.",
+  "scripts": {
+    "test": "node --test celular-brasileiro.test.js",
+    "simula-foto": "node simula-foto.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "whatsapp-web.js": "^1.26.0"
+  }
+}

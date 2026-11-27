@@ -33,23 +33,16 @@
     </p>
     <div class="masonry">
       <article class="pin" *ngFor="let item of listaModeracao">
-        <div class="pin-foto">
-          <img
-            *ngIf="item.urlFotoPrincipal"
-            [src]="item.urlFotoPrincipal"
-            [alt]="item.titulo"
-          />
-          <div class="pin-placeholder" *ngIf="!item.urlFotoPrincipal">Sem foto</div>
-          <span class="selo" [attr.data-etapa]="etapaFunil(item)">{{ rotuloFunil(item) }}</span>
-        </div>
+        <ng-container *ngTemplateOutlet="galeria; context: { $implicit: item }"></ng-container>
         <div class="pin-corpo">
           <h2>{{ item.titulo }}</h2>
           <p class="preco">{{ item.precoFormatado }}</p>
           <p class="meta">{{ item.cidade || 'Local a combinar' }}</p>
           <p class="meta" *ngIf="item.telefoneVendedor">WhatsApp: {{ item.telefoneVendedor }}</p>
           <p class="aviso" *ngIf="avisoVitrine(item) as aviso">{{ aviso }}</p>
-          <div class="funil" aria-hidden="true">
-            <span *ngFor="let e of etapasFunil" [class.ativo]="etapaAtiva(item, e)">{{ e.curto }}</span>
+          <p class="funil-rotulo">Funil</p>
+          <div class="funil" aria-label="Etapas do funil">
+            <span *ngFor="let e of etapasFunil" [class.ativo]="etapaAtiva(item, e)" [title]="e.rotulo">{{ e.curto }}</span>
           </div>
           <div class="acoes" *ngIf="!usandoAmostra">
             <ion-button fill="outline" size="small" (click)="abrirEdicao(item)">Editar</ion-button>
@@ -75,22 +68,15 @@
     </p>
     <div class="masonry">
       <article class="pin" *ngFor="let item of listaProspeccao">
-        <div class="pin-foto">
-          <img
-            *ngIf="item.urlFotoPrincipal"
-            [src]="item.urlFotoPrincipal"
-            [alt]="item.titulo"
-          />
-          <div class="pin-placeholder" *ngIf="!item.urlFotoPrincipal">Sem foto</div>
-          <span class="selo" [attr.data-etapa]="etapaFunil(item)">{{ rotuloFunil(item) }}</span>
-        </div>
+        <ng-container *ngTemplateOutlet="galeria; context: { $implicit: item }"></ng-container>
         <div class="pin-corpo">
           <h2>{{ item.titulo }}</h2>
           <p class="preco">{{ item.precoFormatado }}</p>
           <p class="meta">{{ item.cidade || 'Local a combinar' }}</p>
           <p class="meta">{{ item.vendedorNome || 'Vendedor' }} · {{ item.telefoneVendedor || 'sem telefone' }}</p>
-          <div class="funil" aria-hidden="true">
-            <span *ngFor="let e of etapasFunil" [class.ativo]="etapaAtiva(item, e)">{{ e.curto }}</span>
+          <p class="funil-rotulo">Funil</p>
+          <div class="funil" aria-label="Etapas do funil">
+            <span *ngFor="let e of etapasFunil" [class.ativo]="etapaAtiva(item, e)" [title]="e.rotulo">{{ e.curto }}</span>
           </div>
           <div class="acoes" *ngIf="!usandoAmostra">
             <ion-button fill="outline" size="small" (click)="abrirEdicao(item)">Editar</ion-button>
@@ -103,6 +89,48 @@
       </article>
     </div>
   </ng-container>
+
+  <ng-template #galeria let-item>
+    <div
+      class="pin-foto"
+      (click)="fotosDo(item).length > 1 && fotoProxima(item, $event)"
+    >
+      <img
+        *ngIf="fotoAtual(item) as capa"
+        [src]="capa"
+        [alt]="item.titulo"
+        draggable="false"
+      />
+      <div class="pin-placeholder" *ngIf="!fotoAtual(item)">Sem foto</div>
+      <ng-container *ngIf="fotosDo(item).length > 1">
+        <button
+          type="button"
+          class="foto-nav foto-nav-ant"
+          (click)="fotoAnterior(item, $event)"
+          aria-label="Foto anterior"
+        >‹</button>
+        <button
+          type="button"
+          class="foto-nav foto-nav-prox"
+          (click)="fotoProxima(item, $event)"
+          aria-label="Próxima foto"
+        >›</button>
+        <div class="foto-thumbs" role="tablist" aria-label="Fotos do lote">
+          <button
+            type="button"
+            class="foto-thumb"
+            *ngFor="let url of fotosDo(item); let i = index"
+            [class.ativa]="indiceFoto(item) === i"
+            (click)="escolherFoto(item, i, $event)"
+            [attr.aria-label]="'Foto ' + (i + 1)"
+            [attr.aria-selected]="indiceFoto(item) === i"
+          >{{ i + 1 }}</button>
+        </div>
+        <span class="foto-contador">{{ indiceFoto(item) + 1 }}/{{ fotosDo(item).length }}</span>
+      </ng-container>
+      <span class="selo" [attr.data-etapa]="etapaFunil(item)">{{ rotuloFunil(item) }}</span>
+    </div>
+  </ng-template>
 
   <div class="editar-fundo" *ngIf="editando && form" (click)="fecharEdicao()"></div>
   <aside class="editar-painel" *ngIf="editando && form" role="dialog" aria-label="Editar anúncio">

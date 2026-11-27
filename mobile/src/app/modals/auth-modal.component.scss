@@ -15,6 +15,12 @@ p {
   color: var(--ion-color-medium);
   margin-top: 0;
 
+  &.motivo {
+    color: var(--ion-text-color);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
   strong {
     color: var(--ion-text-color);
   }

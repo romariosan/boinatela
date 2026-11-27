@@ -1,0 +1,45 @@
+<ion-button
+  class="sino"
+  [class.tem-novidade]="naoLidos > 0"
+  fill="solid"
+  (click)="abrir()"
+  aria-label="Novidades do radar"
+>
+  <ion-icon slot="icon-only" [name]="naoLidos ? 'notifications' : 'notifications-outline'"></ion-icon>
+  <span class="selo" *ngIf="naoLidos">{{ naoLidos > 9 ? '9+' : naoLidos }}</span>
+</ion-button>
+
+<ion-modal [isOpen]="aberto" [breakpoints]="[0, 0.55, 0.9]" [initialBreakpoint]="0.55" (didDismiss)="aberto = false">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>Novidades do radar</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="fechar()">Fechar</ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <ng-container *ngIf="logado; else visitante">
+        <p class="vazio" *ngIf="!novidades.length">
+          Nenhum lote novo. Seus radares continuam ligados.
+        </p>
+        <button type="button" class="novidade" *ngFor="let item of novidades" (click)="abrirLote(item)">
+          <img [src]="foto(item)" alt="" (error)="usarPlaceholder($event)" />
+          <span class="texto">
+            <strong>{{ item.titulo }}</strong>
+            <span>{{ item.cidade }}</span>
+            <span *ngIf="preco(item)">{{ preco(item) }}</span>
+          </span>
+        </button>
+        <ion-button expand="block" fill="clear" class="link-radares" (click)="meusRadares()">
+          Meus radares
+        </ion-button>
+      </ng-container>
+      <ng-template #visitante>
+        <p class="vazio">Entre na conta para ver os lotes que os seus radares acharem.</p>
+        <ion-button expand="block" class="link-radares" (click)="entrar()">Entrar</ion-button>
+      </ng-template>
+    </ion-content>
+  </ng-template>
+</ion-modal>

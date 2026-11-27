@@ -1,6 +1,6 @@
 # Jornada do cliente — CompreGado
 
-Marketplace hiperlocal de gado em Formosa-GO e Entorno do DF. As duas jornadas correm no mesmo lote: o vendedor é puxado pelo anúncio que já postou, e o comprador chega para negociar no WhatsApp do produtor.
+Marketplace de gado no Brasil todo. As duas jornadas correm no mesmo lote: o vendedor é puxado pelo anúncio que já postou, e o comprador chega para negociar no WhatsApp do produtor.
 
 O download não é a porta de entrada. O vendedor não precisa instalar nada para o lote existir. O comprador também não precisa de conta para ver a vitrine. A Play Store entra depois, no link público, quando o lote já foi reivindicado.
 
@@ -31,7 +31,7 @@ Do anúncio até o WhatsApp do produtor. O momento em que ele entende o produto 
 | --- | --- | --- | --- | --- | --- |
 | 1. Descoberta | Vê um lote no anúncio, no grupo, ou abre a vitrine para achar bezerro na região. | Meta Ads, grupo de WhatsApp, link `/lote/:id`, abas Vitrine e Buscar. Sem conta. | Medo de classificado vazio, anúncio velho, ou card que parece print de grupo. | A vitrine é pública e só mostra categoria que tem estoque. Rascunho sem foto não aparece. O link do lote abre direto. | Visitas na vitrine e em `/lote`. Parcela dessas aberturas em lote que tem foto. |
 | 2. Engajamento | Lê preço, cidade e o selo antes de chamar alguém. | Ficha do lote. Selo Agregado se foi capturado e ninguém assumiu. Selo Confirmado se o dono reivindicou ou publicou no app. Texto “Entenda como os anúncios são publicados”. | “A confirmar” e “Preço a combinar” parecem anúncio furado. Lote sem dono não passa confiança. | O selo diz a origem numa frase. Preço ausente não vira R$ 0. Confirmado significa que o produtor assumiu aquele lote. | Clique de WhatsApp em lote Confirmado contra lote Agregado. Saída imediata na ficha Agregada. |
-| 3. Retenção | Não acha o gado de hoje e pede para ser avisado. Ou acha e para na porta do login. | Busca vazia, “Ativar Alerta Grátis”, e depois o Chip 1 quando entra um lote compatível. | Não quer cadastro só para perguntar preço. Não quer aviso de todo lote de Formosa. | Buscar é livre. O Radar pede o WhatsApp e avisa com cidade, raça e link. Não avisa o próprio vendedor. No máximo 10 alertas por número. | Alertas criados. Abertura do link do Radar. Alertas que pedem raça e cidade juntas, não um critério só. |
+| 3. Retenção | Não acha o gado de hoje e pede para ser avisado. Ou acha e para na porta do login. | Busca vazia, “Ativar Alerta Grátis”, e depois o Chip 1 quando entra um lote compatível. | Não quer cadastro só para perguntar preço. Não quer aviso de todo lote de Formosa. | Buscar é livre. O Radar exige a conta e avisa no WhatsApp logado, com cidade, raça e link. Deslogado, o botão abre o login. Não avisa o próprio vendedor. No máximo 10 alertas por número. | Alertas criados. Abertura do link do Radar. Alertas que pedem raça e cidade juntas, não um critério só. |
 | 4. Conversão | Clica em Chamar no WhatsApp e negocia direto com o vendedor. | Botão na ficha. Modal de WhatsApp e senha. `wa.me` do vendedor. Chip 3 avisa o vendedor depois do clique. | “Por que senha para ver um número?” “O aplicativo vai ficar com a comissão?” | O app não intermedia o pagamento. O número é o do vendedor, nunca o da conta técnica. O clique abre o WhatsApp. | Cliques semanais de contato em lote com foto real e cidade. Essa é a estrela-guia. Não é valor de venda. |
 
 ## Três gargalos da operação
@@ -60,6 +60,4 @@ A primeira dobra mostra só lote Confirmado, ou Agregado que já tenha foto e ci
 
 Quem chegou no impulso para no modal de cadastro. O Radar recupera quem não achou gado. Não recupera quem achou e desistiu na senha.
 
-No primeiro contato, pedir só o WhatsApp e abrir o `wa.me`. A senha fica para publicar ou para o segundo contato. Texto do modal:
-
-> Confirma seu WhatsApp para o vendedor saber que você é da região. Sem comissão.
+No primeiro contato, “Chamar no WhatsApp” abre o `wa.me` do vendedor sem pedir número nem senha. A senha fica para publicar e para o alerta grátis.

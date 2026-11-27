@@ -1,6 +1,8 @@
 form {
   max-width: 560px;
   margin: 0 auto;
+  /* O rodapé com "Publicar" fica por cima do fim do formulário dentro das abas. */
+  padding-bottom: 88px;
 }
 
 .etapa {
@@ -131,12 +133,20 @@ form {
   }
 }
 
-/* Todas as opções numa linha, mesma largura: escolha comparável de relance (no máximo 4 por grupo). */
+/* Todas as opções numa linha, mesma largura: escolha comparável de relance (no máximo 4 por grupo).
+   No celular estreito, duas por linha: "Bezerro" e "Garrote" não quebram no meio da palavra. */
 .opcoes {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
+}
+
+@media (max-width: 420px) {
+  .opcoes {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .opcao {

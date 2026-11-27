@@ -39,9 +39,18 @@ export class SeletorCidadeComponent implements OnInit {
     });
   }
 
+  /** As primeiras cidades da lista filtrada. O recorte fica aqui para o clique não recriar a linha. */
+  get visiveis(): string[] {
+    return this.filtradas.slice(0, this.limite);
+  }
+
   aoBuscar(event: Event): void {
-    this.termo = ((event as CustomEvent).detail.value ?? '').trim();
-    this.filtrar();
+    const termo = String((event as CustomEvent).detail?.value ?? '').trim();
+    this.zone.run(() => {
+      this.termo = termo;
+      this.filtrar();
+      this.cdr.detectChanges();
+    });
   }
 
   escolher(cidade: string): void {

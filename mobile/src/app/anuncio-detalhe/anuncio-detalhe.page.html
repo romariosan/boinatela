@@ -92,7 +92,7 @@
 
       <ion-card class="aviso-origem" color="warning" *ngIf="agregadoDeGrupo">
         <ion-card-content>
-          ℹ️ Informação agregada de grupos rurais da região. Confirme os dados com o vendedor.
+          ℹ️ Informação agregada de grupos rurais do Brasil. Confirme os dados com o vendedor.
         </ion-card-content>
       </ion-card>
 
@@ -145,26 +145,43 @@
         <strong>{{ precoLabel(anuncio) }}</strong>
         <span>{{ unidade(anuncio) }} · {{ anuncio.cidade }}</span>
       </div>
-      <ion-button
-        *ngIf="anuncio.status === 'ATIVO' && anuncio.ativo !== false && anuncio.statusProcessamento !== 'RASCUNHO_SEM_FOTO'; else indisponivel"
-        class="botao-whatsapp botao-contato"
-        [disabled]="abrindoContato"
-        (click)="falarComVendedor()"
-      >
-        <ion-spinner *ngIf="abrindoContato" slot="start" name="crescent"></ion-spinner>
-        <ion-icon *ngIf="!abrindoContato" slot="start" name="logo-whatsapp"></ion-icon>
-        {{ abrindoContato ? 'Abrindo...' : 'Chamar no WhatsApp' }}
-      </ion-button>
-      <ng-template #indisponivel>
-        <ion-button class="botao-contato" color="medium" disabled>
-          {{
-            anuncio.statusProcessamento === 'RASCUNHO_SEM_FOTO'
-              ? 'Aguardando foto'
-              : anuncio.status === 'PAUSADO'
-                ? 'Anúncio pausado'
-                : 'Já vendido'
-          }}
+      <ng-container *ngIf="souDono; else acaoComprador">
+        <div class="rodape-dono">
+          <span>Este anúncio é seu</span>
+          <ion-button
+            *ngIf="anuncio.status !== 'VENDIDO'"
+            fill="outline"
+            color="secondary"
+            class="botao-contato"
+            (click)="irEditarMeuAnuncio()"
+          >
+            <ion-icon slot="start" name="create-outline"></ion-icon>
+            Editar
+          </ion-button>
+        </div>
+      </ng-container>
+      <ng-template #acaoComprador>
+        <ion-button
+          *ngIf="podeContatar; else indisponivel"
+          class="botao-whatsapp botao-contato"
+          [disabled]="abrindoContato"
+          (click)="falarComVendedor()"
+        >
+          <ion-spinner *ngIf="abrindoContato" slot="start" name="crescent"></ion-spinner>
+          <ion-icon *ngIf="!abrindoContato" slot="start" name="logo-whatsapp"></ion-icon>
+          {{ abrindoContato ? 'Abrindo...' : 'Chamar no WhatsApp' }}
         </ion-button>
+        <ng-template #indisponivel>
+          <ion-button class="botao-contato" color="medium" disabled>
+            {{
+              anuncio.statusProcessamento === 'RASCUNHO_SEM_FOTO'
+                ? 'Aguardando foto'
+                : anuncio.status === 'PAUSADO'
+                  ? 'Anúncio pausado'
+                  : 'Já vendido'
+            }}
+          </ion-button>
+        </ng-template>
       </ng-template>
     </div>
     <ion-button fill="clear" size="small" expand="block" class="link-isencao" (click)="modalTermos = true">
@@ -186,7 +203,7 @@
     <ion-content class="ion-padding">
       <p>
         O CompreGado é um classificado. Parte dos lotes é publicada pelo próprio vendedor. Outra parte é agregada de
-        grupos de WhatsApp da região, para o anúncio não se perder no meio da conversa.
+        grupos de WhatsApp do Brasil, para o anúncio não se perder no meio da conversa.
       </p>
       <p>
         Não garantimos que o animal exista, que o preço seja o pedido nem que a foto corresponda ao lote no curral.
@@ -266,38 +283,3 @@
   </ng-template>
 </ion-modal>
 
-<ion-modal [isOpen]="modalContato" (didDismiss)="modalContato = false">
-  <ng-template>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Falar com o Vendedor</ion-title>
-        <ion-buttons slot="end">
-          <ion-button (click)="modalContato = false" [disabled]="abrindoContato">Fechar</ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content class="ion-padding">
-      <p>Confirma seu WhatsApp para o vendedor saber que você é da região. Sem comissão.</p>
-      <ion-input
-        fill="outline"
-        label="WhatsApp com DDD"
-        labelPlacement="stacked"
-        type="tel"
-        inputmode="numeric"
-        autocomplete="tel-national"
-        [value]="telefoneContato"
-        (ionInput)="aoDigitarTelefoneContato($event)"
-        placeholder="(61) 99999-9999"
-      ></ion-input>
-      <ion-button
-        expand="block"
-        class="ion-margin-top botao-whatsapp"
-        [disabled]="abrindoContato"
-        (click)="irParaWhatsapp()"
-      >
-        <ion-spinner *ngIf="abrindoContato" slot="start" name="crescent"></ion-spinner>
-        {{ abrindoContato ? 'Abrindo...' : 'Ir para o WhatsApp' }}
-      </ion-button>
-    </ion-content>
-  </ng-template>
-</ion-modal>

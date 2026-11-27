@@ -1,6 +1,9 @@
 <ion-header [translucent]="true">
   <ion-toolbar color="primary">
     <ion-title>Buscar</ion-title>
+    <ion-buttons slot="end">
+      <app-sino-alertas></app-sino-alertas>
+    </ion-buttons>
   </ion-toolbar>
   <ion-toolbar class="barra-busca">
     <div class="linha-busca">
@@ -20,7 +23,7 @@
 
     <ion-grid class="filtros">
       <ion-row>
-        <ion-col size="4">
+        <ion-col size="12" size-sm="4">
           <ion-select
             aria-label="Animal"
             fill="outline"
@@ -38,7 +41,7 @@
             </ion-select-option>
           </ion-select>
         </ion-col>
-        <ion-col size="3">
+        <ion-col size="5" size-sm="3">
           <ion-select
             aria-label="Estado"
             fill="outline"
@@ -57,7 +60,7 @@
             </ion-select-option>
           </ion-select>
         </ion-col>
-        <ion-col size="5">
+        <ion-col size="7" size-sm="5">
           <button type="button" class="campo-cidade" (click)="escolherCidade()" aria-label="Cidade">
             <span>{{ cidade ? nomeCidade(cidade) : 'Qualquer cidade' }}</span>
             <ion-icon name="chevron-down-outline"></ion-icon>
@@ -70,6 +73,25 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
+  <section class="meus-radares" *ngIf="logado">
+    <h2>Meus radares</h2>
+    <p class="meus-radares-nota" *ngIf="!radares.length">
+      Nenhum radar nesta conta. O limite é 5. Quando uma busca não achar lote, dá para cadastrar um grátis.
+    </p>
+    <p class="meus-radares-nota" *ngIf="radares.length">
+      {{ radares.length }} de 5. Exclua um radar para cadastrar outro. O limite máximo é 5.
+    </p>
+    <div class="radar-linha" *ngFor="let radar of radares">
+      <div>
+        <strong>{{ rotuloRadar(radar) }}</strong>
+        <span>{{ detalheRadar(radar) }}</span>
+      </div>
+      <ion-button fill="clear" color="danger" class="excluir-radar" (click)="excluirRadar(radar)">
+        Excluir
+      </ion-button>
+    </div>
+  </section>
+
   <p class="total" *ngIf="buscou && anuncios.length">
     {{ anuncios.length }} {{ anuncios.length === 1 ? 'anúncio encontrado' : 'anúncios encontrados' }}
   </p>
@@ -83,52 +105,22 @@
   </div>
 
   <section class="radar" *ngIf="buscou && !carregando && anuncios.length === 0">
-    <p class="vazio">Nenhum anúncio encontrado. Tente outra palavra ou troque os filtros.</p>
+    <p class="vazio">{{ mensagemSemGado }}</p>
     <div class="radar-card">
       <p class="radar-titulo">🐮 Não encontrou o gado que procura?</p>
-      <p>
-        Ative nosso Radar! Avisamos no seu WhatsApp assim que um produtor postar este perfil de lote
-        no Brasil.
+      <p *ngIf="logado; else avisoVisitante">
+        Avisamos no {{ numeroConta || 'seu WhatsApp' }} assim que um produtor postar um lote assim.
+        {{ ondeDoRadar }}
       </p>
-      <ion-button expand="block" class="botao-whatsapp" (click)="abrirRadar()">
+      <ng-template #avisoVisitante>
+        <p>
+          Avisamos no WhatsApp da sua conta quando um produtor postar um lote assim. É grátis.
+          Para ativar, entre ou cadastre-se. {{ ondeDoRadar }}
+        </p>
+      </ng-template>
+      <ion-button expand="block" class="botao-whatsapp" [disabled]="enviandoAlerta" (click)="abrirRadar()">
         Ativar Alerta Grátis
       </ion-button>
     </div>
   </section>
 </ion-content>
-
-<ion-modal [isOpen]="modalRadar" (didDismiss)="modalRadar = false">
-  <ng-template>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Radar de demanda</ion-title>
-        <ion-buttons slot="end">
-          <ion-button (click)="fecharRadar()" [disabled]="enviandoAlerta">Fechar</ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content class="ion-padding">
-      <p>Informe o WhatsApp que deve receber o aviso quando este perfil aparecer.</p>
-      <ion-input
-        fill="outline"
-        label="WhatsApp com DDD"
-        labelPlacement="stacked"
-        type="tel"
-        inputmode="numeric"
-        autocomplete="tel-national"
-        [value]="whatsappRadar"
-        (ionInput)="aoDigitarWhatsappRadar($event)"
-        placeholder="(61) 99999-9999"
-      ></ion-input>
-      <ion-button
-        expand="block"
-        class="ion-margin-top botao-whatsapp"
-        [disabled]="enviandoAlerta"
-        (click)="confirmarRadar()"
-      >
-        <ion-spinner *ngIf="enviandoAlerta" slot="start" name="crescent"></ion-spinner>
-        {{ enviandoAlerta ? 'Ativando...' : 'Confirmar alerta' }}
-      </ion-button>
-    </ion-content>
-  </ng-template>
-</ion-modal>

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, NgZone, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, NgZone, OnDestroy } from '@angular/core';
 import { LoadingController, ModalController, ToastController } from '@ionic/angular/lazy';
 import { environment } from '../../environments/environment';
 import { AuthService, MINIMO_SENHA } from '../services/auth.service';
@@ -22,6 +22,8 @@ const TITULOS: Record<Modo, string> = {
   standalone: false,
 })
 export class AuthModalComponent implements OnDestroy {
+  /** Por que a conta está sendo pedida agora. Vazio no login comum. */
+  @Input() motivo = '';
   readonly minimo = MINIMO_SENHA;
   modo: Modo = 'login';
   etapa: EtapaRecuperacao = 'solicitar';

@@ -39,8 +39,6 @@ export class AnuncioDetalhePage {
   carregando = false;
   falha: FalhaDetalhe | null = null;
   abrindoContato = false;
-  modalContato = false;
-  telefoneContato = '';
   modalReivindicacao = false;
   etapaReivindicacao: 'telefone' | 'codigo' = 'telefone';
   telefoneReivindicacao = '';
@@ -100,6 +98,29 @@ export class AnuncioDetalhePage {
     return !this.router.url.startsWith('/tabs');
   }
 
+  /** Dono logado não chama o próprio WhatsApp — mesmo critério de publicar/editar. */
+  get souDono(): boolean {
+    const usuarioId = this.auth.snapshot?.usuarioId;
+    const vendedorId = this.anuncio?.vendedorId;
+    if (!this.auth.logado || !this.anuncio || usuarioId == null || vendedorId == null) {
+      return false;
+    }
+    const uid = Number(usuarioId);
+    const vid = Number(vendedorId);
+    return Number.isFinite(uid) && Number.isFinite(vid) && uid === vid;
+  }
+
+  get podeContatar(): boolean {
+    if (!this.anuncio || this.souDono) {
+      return false;
+    }
+    return (
+      this.anuncio.status === 'ATIVO' &&
+      this.anuncio.ativo !== false &&
+      this.anuncio.statusProcessamento !== 'RASCUNHO_SEM_FOTO'
+    );
+  }
+
   async carregar(): Promise<void> {
     this.atualizar(() => {
       this.carregando = true;
@@ -127,35 +148,14 @@ export class AnuncioDetalhePage {
   }
 
   async falarComVendedor(): Promise<void> {
-    if (!this.anuncio || this.abrindoContato || this.loteVendido) {
+    if (!this.anuncio || this.abrindoContato || this.loteVendido || this.souDono) {
       return;
     }
-    const whatsapp = this.auth.snapshot?.whatsapp ?? '';
-    if (this.auth.logado && whatsapp.replace(/\D/g, '').length >= 10) {
-      this.telefoneContato = whatsapp;
-      await this.irParaWhatsapp();
-      return;
-    }
-    this.telefoneContato = '';
-    this.modalContato = true;
-  }
-
-  aoDigitarTelefoneContato(event: Event): void {
-    this.telefoneContato = this.mascaraWhatsapp(event);
-  }
-
-  async irParaWhatsapp(): Promise<void> {
-    if (!this.anuncio || this.abrindoContato) {
-      return;
-    }
-    if (this.telefoneContato.replace(/\D/g, '').length < 10) {
-      await this.avisar('Informe o WhatsApp com DDD.', 'warning');
-      return;
-    }
+    const daConta = this.auth.logado ? (this.auth.snapshot?.whatsapp ?? '') : '';
+    const whatsapp = daConta.replace(/\D/g, '').length >= 10 ? daConta : '';
     this.atualizar(() => (this.abrindoContato = true));
     try {
-      const contato = await this.anunciosApi.contato(this.anuncio.id, this.telefoneContato);
-      this.modalContato = false;
+      const contato = await this.anunciosApi.contato(this.anuncio.id, whatsapp);
       window.open(contato.urlWhatsapp, '_blank');
     } catch (erro) {
       registrarFalhaHttp('contato-vendedor', erro);
@@ -163,15 +163,20 @@ export class AnuncioDetalhePage {
       const mensagem =
         status === 409
           ? 'Este anúncio não está mais disponível.'
-          : status === 400
-            ? 'Informe um WhatsApp de celular com DDD.'
-            : pedidoNaoSaiu(erro)
-              ? 'Sem internet. Tente de novo quando tiver sinal.'
-              : 'Não foi possível abrir o WhatsApp do vendedor. Tente de novo.';
+          : pedidoNaoSaiu(erro)
+            ? 'Sem internet. Tente de novo quando tiver sinal.'
+            : 'Não foi possível abrir o WhatsApp do vendedor. Tente de novo.';
       await this.avisar(mensagem, status === 409 ? 'warning' : 'danger');
     } finally {
       this.atualizar(() => (this.abrindoContato = false));
     }
+  }
+
+  irEditarMeuAnuncio(): void {
+    if (!this.anuncio || !this.souDono) {
+      return;
+    }
+    void this.router.navigate(['/tabs/editar', this.anuncio.id]);
   }
 
   private mascaraWhatsapp(event: Event): string {

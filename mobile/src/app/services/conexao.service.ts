@@ -10,6 +10,83 @@ export function pedidoNaoSaiu(erro: unknown): boolean {
   return erro instanceof HttpErrorResponse && erro.status === 0 && navigator.onLine === false;
 }
 
+const SINAL_DE_REDE =
+  /failed to fetch|networkerror|network request failed|load failed|err_internet_disconnected|err_name_not_resolved|err_connection_|err_address_unreachable|err_network_changed|unknown host|unable to resolve host|enotfound|econnrefused|etimedout|eai_again|timed out|timeout|the internet connection appears to be offline|net::err_/i;
+
+function textoDaFalha(erro: unknown): string {
+  if (typeof erro === 'string') {
+    return erro;
+  }
+  if (erro instanceof HttpErrorResponse) {
+    const detalhe =
+      erro.error instanceof Error
+        ? `${erro.error.name} ${erro.error.message}`
+        : typeof erro.error === 'string'
+          ? erro.error
+          : '';
+    return `${erro.message} ${erro.statusText} ${detalhe}`;
+  }
+  if (erro instanceof Error) {
+    return `${erro.name} ${erro.message}`;
+  }
+  return '';
+}
+
+/**
+ * Rede do Capacitor em "none", quando o plugin está no app.
+ * Não é dependência: o emulador atual não traz @capacitor/network.
+ */
+async function capacitorSemRede(): Promise<boolean> {
+  const network = (
+    globalThis as {
+      Capacitor?: {
+        Plugins?: {
+          Network?: {
+            getStatus?: () => Promise<{ connected?: boolean; connectionType?: string }>;
+          };
+        };
+      };
+    }
+  ).Capacitor?.Plugins?.Network;
+  if (typeof network?.getStatus !== 'function') {
+    return false;
+  }
+  try {
+    const status = await network.getStatus();
+    return status.connected === false || status.connectionType === 'none';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A vitrine usa isto para o aviso "Sem internet.".
+ * navigator.onLine fica true no emulador com a rede derrubada, então não basta.
+ * Status 0, TypeError, "Failed to fetch", host desconhecido, timeout e rede "none" do Capacitor
+ * são falta de conexão. 4xx/5xx são resposta da API.
+ */
+export async function semInternet(erro: unknown): Promise<boolean> {
+  if (erro instanceof HttpErrorResponse && erro.status >= 400) {
+    return false;
+  }
+  if (await capacitorSemRede()) {
+    return true;
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return true;
+  }
+  if (erro instanceof HttpErrorResponse && erro.status === 0) {
+    return true;
+  }
+  if (erro instanceof TypeError) {
+    return true;
+  }
+  if (erro instanceof Error && erro.name === 'TimeoutError') {
+    return true;
+  }
+  return SINAL_DE_REDE.test(textoDaFalha(erro));
+}
+
 function textoHttp(erro: HttpErrorResponse): string {
   const partes = [erro.message ?? '', erro.statusText ?? ''];
   const corpo = erro.error;

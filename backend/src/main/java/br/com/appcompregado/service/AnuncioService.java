@@ -231,15 +231,17 @@ public class AnuncioService {
         if (anuncio.getStatus() == AnuncioStatus.PAUSADO) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Este anúncio está pausado.");
         }
-        String comprador = PhoneUtils.normalizar(whatsappInformado);
-        if (!PhoneUtils.celularBrasileiro(comprador)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um WhatsApp com DDD.");
+        if (whatsappInformado != null && !whatsappInformado.isBlank()) {
+            String comprador = PhoneUtils.normalizar(whatsappInformado);
+            if (!PhoneUtils.celularBrasileiro(comprador)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um WhatsApp com DDD.");
+            }
+            LeadContato lead = new LeadContato();
+            lead.setAnuncio(anuncio);
+            lead.setWhatsapp(comprador);
+            lead.setDataCriacao(LocalDateTime.now());
+            leads.save(lead);
         }
-        LeadContato lead = new LeadContato();
-        lead.setAnuncio(anuncio);
-        lead.setWhatsapp(comprador);
-        lead.setDataCriacao(LocalDateTime.now());
-        leads.save(lead);
 
         String whatsapp = anuncio.getTelefoneVendedorOriginal();
         if (whatsapp == null || whatsapp.isBlank()) {

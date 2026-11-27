@@ -1,0 +1,109 @@
+# CompreGado — Evolution API local (caminho oficial: Windows + Docker Desktop).
+#
+# Objetivo: ler o QR no PC (IP BR) e disparar webhooks para a API Hostinger
+# (api.appcompregado.com.br). Não sobe a API Spring nem o Postgres do app.
+#
+# Adaptado de deploy/docker-compose.yml (mesma imagem evoapicloud v2.3.7).
+# Diferenças locais: porta publicada para o host, SERVER_URL=localhost, sem compregado-api.
+#
+# Volumes nomeados (postgres_data / evolution_instances) — OK no Docker Desktop Windows
+# (sem bind mount de caminho Linux).
+#
+# Preferir PowerShell:
+#   .\subir.ps1
+#   abrir http://localhost:8081/manager
+#   .\parar.ps1            # mantém volumes (sessão WhatsApp)
+#   .\parar.ps1 -Volumes   # APAGA sessão e banco — precisa ler QR de novo
+
+name: ${STACK_NOME:-compregado-evolution-local}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ${STACK_NOME:-compregado-evolution-local}-postgres
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-evolution}
+      POSTGRES_USER: ${POSTGRES_USER:-evolution}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Opcional no host (DBeaver etc.). Evolution fala pelo nome do serviço na rede.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    mem_limit: ${POSTGRES_MEM_LIMIT:-256m}
+    networks:
+      - evolution-local-net
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: ${STACK_NOME:-compregado-evolution-local}-evolution
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_URL: ${SERVER_URL:-http://localhost:8081}
+      AUTHENTICATION_API_KEY: ${AUTHENTICATION_API_KEY:?defina AUTHENTICATION_API_KEY no .env}
+      CORS_ORIGIN: "*"
+      CORS_METHODS: GET,POST,PUT,DELETE
+      CORS_CREDENTIALS: "true"
+      DEL_INSTANCE: "false"
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      # Senha só com letras e números (vai dentro da URL).
+      DATABASE_CONNECTION_URI: postgresql://${POSTGRES_USER:-evolution}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-evolution}?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: compregado-local
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_MESSAGE_UPDATE: "true"
+      DATABASE_SAVE_DATA_CONTACTS: "true"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      WEBHOOK_GLOBAL_ENABLED: "false"
+      CONFIG_SESSION_PHONE_CLIENT: CompreGado
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      LANGUAGE: pt-BR
+      LOG_LEVEL: ERROR,WARN,INFO
+    ports:
+      # Docker Desktop: browser do PC abre http://localhost:8081/manager
+      - "${EVOLUTION_PORT:-8081}:8080"
+    volumes:
+      - evolution_instances:/evolution/instances
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    mem_limit: ${EVOLUTION_MEM_LIMIT:-768m}
+    networks:
+      - evolution-local-net
+
+networks:
+  evolution-local-net:
+    name: ${STACK_NOME:-compregado-evolution-local}-net
+    driver: bridge
+
+volumes:
+  postgres_data:
+    name: ${STACK_NOME:-compregado-evolution-local}_pg_data
+  evolution_instances:
+    name: ${STACK_NOME:-compregado-evolution-local}_evolution_instances
