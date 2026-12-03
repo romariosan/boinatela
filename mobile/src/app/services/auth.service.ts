@@ -19,10 +19,17 @@ export class AuthService {
     distinctUntilChanged()
   );
 
+  private readonly aoSair: Array<() => Promise<void>> = [];
+
   constructor(
     private readonly http: HttpClient,
     private readonly zone: NgZone
   ) {}
+
+  /** Roda ainda com a sessão no ar, para o app devolver o token do aparelho antes de limpar o login. */
+  antesDeSair(acao: () => Promise<void>): void {
+    this.aoSair.push(acao);
+  }
 
   get snapshot(): AuthPayload | null {
     return this.usuario.value;
@@ -172,6 +179,9 @@ export class AuthService {
   }
 
   sair(): void {
+    for (const acao of this.aoSair) {
+      void acao().catch(() => undefined);
+    }
     localStorage.removeItem(STORAGE_KEY);
     this.emitir(null);
   }

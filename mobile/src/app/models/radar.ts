@@ -15,3 +15,14 @@ export interface RadarNovidade {
   foto: string | null;
   visto: boolean;
 }
+
+export interface AvisoRadar {
+  id: number;
+  anuncioId: number;
+  alertaId: number;
+  titulo: string;
+  cidade: string;
+  preco: number | null;
+  foto: string | null;
+  lido: boolean;
+}

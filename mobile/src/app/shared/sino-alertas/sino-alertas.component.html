@@ -3,7 +3,7 @@
   [class.tem-novidade]="naoLidos > 0"
   fill="solid"
   (click)="abrir()"
-  aria-label="Novidades do radar"
+  aria-label="Avisos do radar"
 >
   <ion-icon slot="icon-only" [name]="naoLidos ? 'notifications' : 'notifications-outline'"></ion-icon>
   <span class="selo" *ngIf="naoLidos">{{ naoLidos > 9 ? '9+' : naoLidos }}</span>
@@ -13,7 +13,7 @@
   <ng-template>
     <ion-header>
       <ion-toolbar color="primary">
-        <ion-title>Novidades do radar</ion-title>
+        <ion-title>Avisos</ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="fechar()">Fechar</ion-button>
         </ion-buttons>
@@ -21,15 +21,28 @@
     </ion-header>
     <ion-content>
       <ng-container *ngIf="logado; else visitante">
-        <p class="vazio" *ngIf="!novidades.length">
-          Nenhum lote novo. Seus radares continuam ligados.
+        <p class="vazio" *ngIf="!avisos.length && !lembretes.length">
+          Nenhum aviso ainda. Seus radares continuam ligados.
         </p>
-        <button type="button" class="novidade" *ngFor="let item of novidades" (click)="abrirLote(item)">
+        <button
+          type="button"
+          class="novidade"
+          [class.nao-lido]="!item.lido"
+          *ngFor="let item of avisos"
+          (click)="abrirLote(item)"
+        >
           <img [src]="foto(item)" alt="" (error)="usarPlaceholder($event)" />
           <span class="texto">
             <strong>{{ item.titulo }}</strong>
             <span>{{ item.cidade }}</span>
             <span *ngIf="preco(item)">{{ preco(item) }}</span>
+          </span>
+        </button>
+        <h2 class="secao" *ngIf="lembretes.length">Lembretes</h2>
+        <button type="button" class="item lembrete" *ngFor="let item of lembretes" (click)="abrirLembrete(item)">
+          <span class="texto">
+            <strong class="titulo">{{ item.titulo }}</strong>
+            <span>{{ item.detalhe }}</span>
           </span>
         </button>
         <ion-button expand="block" fill="clear" class="link-radares" (click)="meusRadares()">
@@ -38,6 +51,12 @@
       </ng-container>
       <ng-template #visitante>
         <p class="vazio">Entre na conta para ver os lotes que os seus radares acharem.</p>
+        <button type="button" class="item lembrete" *ngFor="let item of lembretes" (click)="abrirLembrete(item)">
+          <span class="texto">
+            <strong class="titulo">{{ item.titulo }}</strong>
+            <span>{{ item.detalhe }}</span>
+          </span>
+        </button>
         <ion-button expand="block" class="link-radares" (click)="entrar()">Entrar</ion-button>
       </ng-template>
     </ion-content>

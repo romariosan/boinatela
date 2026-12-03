@@ -329,16 +329,12 @@ export class Tab2Page implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  get numeroConta(): string {
-    return this.numeroDaConta();
-  }
-
   /** Avisa por que a conta é necessária e só segue se a pessoa quiser entrar ou se cadastrar. */
   private async explicarLoginDoAlerta(): Promise<boolean> {
     const alerta = await this.alertCtrl.create({
       header: 'Para receber o alerta',
       message:
-        'O aviso chega no WhatsApp da sua conta. Entre ou cadastre-se para ativar. É grátis e leva menos de um minuto.',
+        'O aviso chega no sino do aplicativo. Entre ou cadastre-se para ativar. É grátis e leva menos de um minuto.',
       cssClass: 'alerta-radar',
       buttons: [
         { text: 'Agora não', role: 'cancel' },

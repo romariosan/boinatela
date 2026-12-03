@@ -3,7 +3,6 @@ package br.com.appcompregado.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.com.appcompregado.domain.Usuario;
@@ -30,10 +29,6 @@ import org.springframework.test.web.servlet.ResultActions;
 @ActiveProfiles("test")
 class LimiteAnunciosTest {
 
-    private static final String RESPOSTA_LIMITE = """
-            {"erro":"LIMITE_ANUNCIOS_ATINGIDO","mensagem":"Você atingiu o limite de 3 anúncios gratuitos."}
-            """;
-
     @Autowired
     private MockMvc mvc;
 
@@ -57,20 +52,17 @@ class LimiteAnunciosTest {
     }
 
     @Test
-    void gratuitoPublicaTresEOQuartoDa400ComOAvisoDoPlanoPro() throws Exception {
+    void gratuitoPublicaAlemDeTresAnunciosAtivos() throws Exception {
         Usuario vendedor = vendedor("61933300001", false);
-        for (int i = 1; i <= 3; i++) {
+        for (int i = 1; i <= 4; i++) {
             publicar(vendedor, "Bezerros " + i).andExpect(status().isCreated());
         }
 
-        publicar(vendedor, "Bezerros 4")
-                .andExpect(status().isBadRequest())
-                .andExpect(content().json(RESPOSTA_LIMITE, true));
-        assertThat(anuncios.countByVendedorIdAndStatus(vendedor.getId(), AnuncioStatus.ATIVO)).isEqualTo(3);
+        assertThat(anuncios.countByVendedorIdAndStatus(vendedor.getId(), AnuncioStatus.ATIVO)).isEqualTo(4);
     }
 
     @Test
-    void vendidoLiberaAVagaMasReativarAcimaDoLimiteDa400() throws Exception {
+    void vendidoPodeSerReativadoMesmoComOutrosAtivos() throws Exception {
         Usuario vendedor = vendedor("61933300002", false);
         long primeiro = idDe(publicar(vendedor, "Garrotes 1"));
         publicar(vendedor, "Garrotes 2").andExpect(status().isCreated());
@@ -79,10 +71,8 @@ class LimiteAnunciosTest {
         mudarStatus(vendedor, primeiro, "VENDIDO").andExpect(status().isOk());
         publicar(vendedor, "Garrotes 4").andExpect(status().isCreated());
 
-        mudarStatus(vendedor, primeiro, "ATIVO")
-                .andExpect(status().isBadRequest())
-                .andExpect(content().json(RESPOSTA_LIMITE, true));
-        assertThat(anuncios.findById(primeiro).orElseThrow().getStatus()).isEqualTo(AnuncioStatus.VENDIDO);
+        mudarStatus(vendedor, primeiro, "ATIVO").andExpect(status().isOk());
+        assertThat(anuncios.findById(primeiro).orElseThrow().getStatus()).isEqualTo(AnuncioStatus.ATIVO);
     }
 
     @Test
@@ -100,7 +90,7 @@ class LimiteAnunciosTest {
         for (int i = 1; i <= 3; i++) {
             publicar(token, "Touros " + i).andExpect(status().isCreated());
         }
-        publicar(token, "Touros 4").andExpect(status().isBadRequest());
+        publicar(token, "Touros 4").andExpect(status().isCreated());
 
         Usuario pro = usuarios.findById(vendedor.getId()).orElseThrow();
         pro.setPremium(true);

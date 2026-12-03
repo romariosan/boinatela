@@ -16,7 +16,6 @@ import { AnuncioService } from '../services/anuncio.service';
 import { pedidoNaoSaiu, registrarFalhaHttp, sessaoInvalida } from '../services/conexao.service';
 import { AuthService } from '../services/auth.service';
 import { FilaPublicacaoService, PublicacaoPendente } from '../services/fila-publicacao.service';
-import { PlanoProService, limiteDeAnunciosAtingido } from '../services/plano-pro.service';
 import { SessaoService } from '../services/sessao.service';
 import { TemaService } from '../services/tema.service';
 import { VerificacaoService } from '../services/verificacao.service';
@@ -56,7 +55,6 @@ export class Tab3Page implements OnInit {
     readonly tema: TemaService,
     private readonly sessao: SessaoService,
     private readonly verificacao: VerificacaoService,
-    private readonly planoPro: PlanoProService,
     private readonly router: Router,
     private readonly rota: ActivatedRoute,
     private readonly alertCtrl: AlertController,
@@ -170,11 +168,7 @@ export class Tab3Page implements OnInit {
         'success'
       );
     } catch (erro) {
-      if (limiteDeAnunciosAtingido(erro)) {
-        await this.planoPro.exibirPaywallPro();
-      } else {
-        await this.tratarErroAcao(erro, anuncio.id);
-      }
+      await this.tratarErroAcao(erro, anuncio.id);
     } finally {
       this.atualizar(() => (this.ocupado = null));
     }

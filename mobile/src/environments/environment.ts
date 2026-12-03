@@ -11,8 +11,6 @@ export const environment = {
   whatsappVerificacao: '5561994044146',
   /** Simulador local só existe com a API na máquina. Nos testes contra a VPS o botão abre o wa.me. */
   whatsappSimulado: null as string | null,
-  /** WhatsApp que fecha o plano Vendedor PRO (DDI + DDD + número). Substituir pelo telefone real. */
-  whatsappPlanoPro: '5561999999999',
   webBaseUrl: 'https://appcompregado.com.br',
   googlePlayUrl: 'https://play.google.com/store/apps/details?id=br.com.appcompregado',
 };

@@ -19,7 +19,7 @@ import {
   ContatoVendedor,
   NovoAnuncio,
 } from '../models/anuncio';
-import { RadarAlerta, RadarNovidade } from '../models/radar';
+import { AvisoRadar, RadarAlerta, RadarNovidade } from '../models/radar';
 import { AuthService } from './auth.service';
 
 @Injectable({ providedIn: 'root' })
@@ -307,6 +307,35 @@ export class AnuncioService {
     return this.chamar('POST', `${environment.apiUrl}/api/alertas/novidades/vistas`).then(() => undefined);
   }
 
+  listarAvisos(): Promise<AvisoRadar[]> {
+    return this.chamar('GET', `${environment.apiUrl}/api/avisos`).then(corpo => listaAvisos(corpo));
+  }
+
+  contarAvisosNaoLidos(): Promise<number> {
+    return this.chamar('GET', `${environment.apiUrl}/api/avisos/nao-lidos`).then(corpo => {
+      const valor = jsonSePossivel(corpo);
+      if (valor && typeof valor === 'object' && 'quantidade' in valor) {
+        const quantidade = Number((valor as { quantidade: unknown }).quantidade);
+        return Number.isFinite(quantidade) ? quantidade : 0;
+      }
+      return 0;
+    });
+  }
+
+  marcarAvisoLido(id: number): Promise<void> {
+    return this.chamar('POST', `${environment.apiUrl}/api/avisos/${id}/lido`).then(() => undefined);
+  }
+
+  registrarDispositivo(token: string, plataforma: string): Promise<void> {
+    return this.chamar('POST', `${environment.apiUrl}/api/dispositivos`, { token, plataforma }).then(() => undefined);
+  }
+
+  removerDispositivo(token: string): Promise<void> {
+    return this.chamar('DELETE', `${environment.apiUrl}/api/dispositivos`, { token, plataforma: 'android' }).then(
+      () => undefined
+    );
+  }
+
   private async chamar(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, data?: unknown): Promise<unknown> {
     if (Capacitor.isNativePlatform()) {
       const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' };
@@ -334,7 +363,13 @@ export class AnuncioService {
       return firstValueFrom(this.http.patch(url, data ?? null, { headers }));
     }
     if (method === 'DELETE') {
-      const texto = await firstValueFrom(this.http.delete(url, { headers, responseType: 'text' }));
+      const texto = await firstValueFrom(
+        this.http.request('DELETE', url, {
+          headers,
+          ...(data !== undefined ? { body: data } : {}),
+          responseType: 'text',
+        })
+      );
       return jsonSePossivel(texto);
     }
     const texto = await firstValueFrom(this.http.post(url, data ?? null, { headers, responseType: 'text' }));
@@ -532,6 +567,26 @@ function listaRadares(data: unknown): RadarAlerta[] {
       categoriaPilar: String(item['categoriaPilar'] ?? ''),
       cidade: String(item['cidade'] ?? ''),
       ativo: item['ativo'] !== false,
+    }));
+}
+
+function listaAvisos(data: unknown): AvisoRadar[] {
+  const lista = Array.isArray(data) ? data : listaDeAlertas(data);
+  if (!lista) {
+    return [];
+  }
+  return lista
+    .map(item => item as Record<string, unknown>)
+    .filter(item => Number(item['anuncioId']) > 0 && Number(item['id']) > 0)
+    .map(item => ({
+      id: Number(item['id']),
+      anuncioId: Number(item['anuncioId']),
+      alertaId: Number(item['alertaId']) || 0,
+      titulo: String(item['titulo'] ?? 'Lote novo'),
+      cidade: String(item['cidade'] ?? ''),
+      preco: item['preco'] == null || item['preco'] === '' ? null : Number(item['preco']),
+      foto: item['foto'] ? String(item['foto']) : null,
+      lido: item['lido'] === true,
     }));
 }
 

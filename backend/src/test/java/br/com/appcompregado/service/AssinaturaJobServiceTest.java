@@ -15,6 +15,7 @@ import br.com.appcompregado.domain.enums.AnuncioStatus;
 import br.com.appcompregado.domain.enums.Aptidao;
 import br.com.appcompregado.domain.enums.CategoriaAnimal;
 import br.com.appcompregado.domain.enums.Raca;
+import br.com.appcompregado.domain.enums.StatusPublicacao;
 import br.com.appcompregado.domain.enums.TipoVenda;
 import br.com.appcompregado.repository.AnuncioRepository;
 import br.com.appcompregado.repository.UsuarioRepository;
@@ -130,7 +131,7 @@ class AssinaturaJobServiceTest {
     }
 
     @Test
-    void pausadoSomeDaVitrineNaoRecebeContatoESoVoltaDentroDoLimite() throws Exception {
+    void pausadoSomeDaVitrineNaoRecebeContatoEVoltaQuandoReativa() throws Exception {
         Usuario vendedor = vendedor(NUMEROS[0], true, hoje.minusDays(1));
         Long maisNovo = anuncio(vendedor, "novo", agora.minusDays(1), AnuncioStatus.ATIVO);
         anuncio(vendedor, "meio 1", agora.minusDays(2), AnuncioStatus.ATIVO);
@@ -147,11 +148,8 @@ class AssinaturaJobServiceTest {
                         .content("{\"whatsapp\":\"61988887777\"}"))
                 .andExpect(status().isConflict());
 
-        mudarStatus(vendedor, maisAntigo, "ATIVO")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.erro").value("LIMITE_ANUNCIOS_ATINGIDO"));
-        mudarStatus(vendedor, maisNovo, "VENDIDO").andExpect(status().isOk());
         mudarStatus(vendedor, maisAntigo, "ATIVO").andExpect(status().isOk());
+        mudarStatus(vendedor, maisNovo, "VENDIDO").andExpect(status().isOk());
     }
 
     private ResultActions mudarStatus(Usuario vendedor, Long id, String status) throws Exception {
@@ -179,6 +177,7 @@ class AssinaturaJobServiceTest {
         anuncio.getFotos().add("http://localhost/uploads/teste.jpg");
         anuncio.setUrlFotoPrincipal("http://localhost/uploads/teste.jpg");
         anuncio.setStatus(status);
+        anuncio.setStatusPublicacao(StatusPublicacao.APROVADO);
         anuncio.setDataCriacao(criadoEm);
         anuncio.setVendedor(vendedor);
         return anuncios.save(anuncio).getId();

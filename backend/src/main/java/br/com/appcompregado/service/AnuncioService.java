@@ -13,7 +13,6 @@ import br.com.appcompregado.domain.enums.StatusPublicacao;
 import br.com.appcompregado.repository.AnuncioBusca;
 import br.com.appcompregado.repository.AnuncioRepository;
 import br.com.appcompregado.repository.LeadContatoRepository;
-import br.com.appcompregado.repository.UsuarioRepository;
 import br.com.appcompregado.web.dto.AnuncioRequest;
 import br.com.appcompregado.web.dto.AnuncioResponse;
 import br.com.appcompregado.web.dto.CategoriaEstoqueResponse;
@@ -21,7 +20,6 @@ import br.com.appcompregado.web.dto.ContatoResponse;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -37,31 +35,25 @@ public class AnuncioService {
     public static final int MAXIMO_FOTOS = 5;
 
     private final AnuncioRepository anuncioRepository;
-    private final UsuarioRepository usuarioRepository;
     private final LeadContatoRepository leads;
     private final InteracaoContatoService interacao;
     private final ArmazenamentoLocalService armazenamento;
     private final AlertaNotificador radar;
     private final VendidoToken vendidoToken;
-    private final int limiteAnunciosGratis;
 
     public AnuncioService(
             AnuncioRepository anuncioRepository,
-            UsuarioRepository usuarioRepository,
             LeadContatoRepository leads,
             InteracaoContatoService interacao,
             ArmazenamentoLocalService armazenamento,
             AlertaNotificador radar,
-            VendidoToken vendidoToken,
-            @Value("${compregado.limite.anuncios.gratis}") int limiteAnunciosGratis) {
+            VendidoToken vendidoToken) {
         this.anuncioRepository = anuncioRepository;
-        this.usuarioRepository = usuarioRepository;
         this.leads = leads;
         this.interacao = interacao;
         this.armazenamento = armazenamento;
         this.radar = radar;
         this.vendidoToken = vendidoToken;
-        this.limiteAnunciosGratis = limiteAnunciosGratis;
     }
 
     @Transactional(readOnly = true)
@@ -112,7 +104,6 @@ public class AnuncioService {
             throw new ResponseStatusException(
                     HttpStatus.PRECONDITION_REQUIRED, "Confirme seu WhatsApp antes de publicar.");
         }
-        verificarLimiteGratis(vendedor);
         List<MultipartFile> arquivos = arquivosEnviados(imagens);
         validarQuantidade(arquivos.size());
         arquivos.forEach(armazenamento::validar);
@@ -182,10 +173,6 @@ public class AnuncioService {
     @Transactional
     public AnuncioResponse alterarStatus(Long id, AnuncioStatus status, Usuario usuario) {
         Anuncio anuncio = carregarDoDono(id, usuario);
-        // Sem isto, "vender" e "reativar" contornaria o limite: o reativado volta a ocupar uma vaga.
-        if (status == AnuncioStatus.ATIVO && anuncio.getStatus() != AnuncioStatus.ATIVO) {
-            verificarLimiteGratis(usuario);
-        }
         anuncio.setStatus(status);
         anuncio.setAtivo(status != AnuncioStatus.VENDIDO);
         return AnuncioResponse.from(anuncio);
@@ -204,22 +191,6 @@ public class AnuncioService {
         anuncio.setStatus(AnuncioStatus.VENDIDO);
         anuncio.setAtivo(false);
         return AnuncioResponse.from(anuncio);
-    }
-
-    /**
-     * Relê o vendedor do banco com trava (o do token pode ter virado PRO depois do login) e conta só os
-     * anúncios ATIVOS: o VENDIDO saiu da vitrine e libera a vaga.
-     */
-    private void verificarLimiteGratis(Usuario logado) {
-        Usuario vendedor = usuarioRepository.travarPorId(logado.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        if (vendedor.isPremium()) {
-            return;
-        }
-        long ativos = anuncioRepository.countByVendedorIdAndStatus(vendedor.getId(), AnuncioStatus.ATIVO);
-        if (ativos >= limiteAnunciosGratis) {
-            throw new LimiteAnunciosAtingidoException(limiteAnunciosGratis);
-        }
     }
 
     @Transactional

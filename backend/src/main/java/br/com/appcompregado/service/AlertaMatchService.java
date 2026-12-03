@@ -1,18 +1,17 @@
 package br.com.appcompregado.service;
 
 import br.com.appcompregado.domain.AlertaBusca;
-import br.com.appcompregado.domain.enums.Raca;
+import br.com.appcompregado.domain.Aviso;
 import br.com.appcompregado.repository.AlertaBuscaRepository;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/** Avisa compradores com radar ativo. Quem chama deve estar fora da transação do anúncio. */
+/** Grava o aviso no app quando um anúncio casa com um radar. Não manda WhatsApp ao comprador. */
 @Service
 public class AlertaMatchService {
 
@@ -20,18 +19,21 @@ public class AlertaMatchService {
     private static final String NADA = "\u0000";
 
     private final AlertaBuscaRepository alertas;
-    private final WhatsAppSystemService chipSistema;
     private final RadarNovidadeService novidades;
+    private final AvisoService avisos;
+    private final AvisoPushService push;
     private final boolean habilitado;
 
     public AlertaMatchService(
             AlertaBuscaRepository alertas,
-            WhatsAppSystemService chipSistema,
             RadarNovidadeService novidades,
+            AvisoService avisos,
+            AvisoPushService push,
             @Value("${compregado.radar.enabled:true}") boolean habilitado) {
         this.alertas = alertas;
-        this.chipSistema = chipSistema;
         this.novidades = novidades;
+        this.avisos = avisos;
+        this.push = push;
         this.habilitado = habilitado;
     }
 
@@ -41,7 +43,7 @@ public class AlertaMatchService {
         }
         List<AlertaBusca> combinados = alertas.combinar(
                 ouNada(anuncio.raca()), ouNada(anuncio.cidade()), ouNada(anuncio.categoria()));
-        Set<String> avisados = new HashSet<>();
+        Set<String> contas = new HashSet<>();
         for (AlertaBusca alerta : combinados) {
             if (!AlertaBuscaService.combina(alerta.getCidade(), anuncio.cidade())) {
                 continue;
@@ -50,7 +52,13 @@ public class AlertaMatchService {
                 continue;
             }
             String destino = PhoneUtils.normalizar(alerta.getWhatsapp());
-            if (!avisados.add(destino)) {
+            try {
+                Aviso aviso = avisos.registrar(destino, alerta, anuncio);
+                push.notificar(destino, idDo(aviso, anuncio), aviso == null ? null : aviso.getId(), tituloDo(aviso), cidadeDo(aviso, anuncio));
+            } catch (RuntimeException e) {
+                log.warn("Radar não guardou o aviso de {}: {}", destino, e.getMessage());
+            }
+            if (!contas.add(destino)) {
                 continue;
             }
             try {
@@ -58,36 +66,31 @@ public class AlertaMatchService {
             } catch (RuntimeException e) {
                 log.warn("Radar não guardou a novidade de {}: {}", destino, e.getMessage());
             }
-            try {
-                chipSistema.enviar(destino, mensagem(anuncio));
-            } catch (RuntimeException e) {
-                log.warn("Radar não avisou {}: {}", destino, e.getMessage());
-            }
         }
     }
 
-    static String mensagem(AlertaNotificador.NovoAnuncio anuncio) {
-        String quantidade = anuncio.quantidade() != null && anuncio.quantidade() > 0
-                ? anuncio.quantidade() + " cab. de " + rotulo(anuncio.raca())
-                : "um lote de " + rotulo(anuncio.raca());
-        String onde = anuncio.cidade() == null || anuncio.cidade().isBlank()
-                ? "no Brasil"
-                : "em " + anuncio.cidade();
-        return "Opa! O Radar do CompreGado achou o gado que você procurava " + onde + ": "
-                + quantidade + ". Confira no link antes que seja vendido: " + anuncio.link();
+    private static long idDo(Aviso aviso, AlertaNotificador.NovoAnuncio anuncio) {
+        if (aviso != null && aviso.getAnuncioId() != null) {
+            return aviso.getAnuncioId();
+        }
+        return anuncio.id();
     }
 
-    private static String rotulo(String raca) {
-        if (raca == null || raca.isBlank()) {
-            return "gado";
+    private static String tituloDo(Aviso aviso) {
+        if (aviso != null && aviso.getTitulo() != null && !aviso.getTitulo().isBlank()) {
+            return aviso.getTitulo();
         }
-        try {
-            Raca valor = Raca.valueOf(raca.trim().toUpperCase(Locale.ROOT));
-            String nome = valor.name().toLowerCase(Locale.ROOT);
-            return Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
-        } catch (IllegalArgumentException e) {
-            return raca;
+        return "gado";
+    }
+
+    private static String cidadeDo(Aviso aviso, AlertaNotificador.NovoAnuncio anuncio) {
+        if (aviso != null && aviso.getCidade() != null && !aviso.getCidade().isBlank()) {
+            return aviso.getCidade();
         }
+        if (anuncio.cidade() == null || anuncio.cidade().isBlank()) {
+            return "sua região";
+        }
+        return anuncio.cidade();
     }
 
     private static String ouNada(String valor) {

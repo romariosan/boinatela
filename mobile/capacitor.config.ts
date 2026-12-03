@@ -20,7 +20,7 @@ const config: CapacitorConfig = {
       launchFadeOutDuration: 300,
       // Verde do ícone novo (resources/icon.png e splash.png).
       backgroundColor: '#1c3829',
-      // Mantém a proporção e nunca amplia nem corta a imagem.
+      // Encaixa o quadrado inteiro no centro, sem cortar nem esticar o logo.
       androidScaleType: 'CENTER_INSIDE',
       showSpinner: false,
       splashFullScreen: false,

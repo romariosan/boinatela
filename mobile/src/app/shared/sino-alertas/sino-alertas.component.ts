@@ -2,10 +2,11 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { RadarNovidade } from '../../models/radar';
+import { AvisoRadar } from '../../models/radar';
 import { RadarPainelService } from '../../services/radar-painel.service';
 import { AuthService } from '../../services/auth.service';
 import { SessaoService } from '../../services/sessao.service';
+import { LembreteAlerta, LembreteAlertaService } from '../../services/lembrete-alerta.service';
 
 @Component({
   selector: 'app-sino-alertas',
@@ -14,17 +15,20 @@ import { SessaoService } from '../../services/sessao.service';
   standalone: false,
 })
 export class SinoAlertasComponent implements OnInit, OnDestroy {
-  novidades: RadarNovidade[] = [];
+  avisos: AvisoRadar[] = [];
+  lembretes: LembreteAlerta[] = [];
   aberto = false;
-  private readonly assinatura: Subscription;
+  private readonly assinaturas = new Subscription();
 
   constructor(
     private readonly painel: RadarPainelService,
     private readonly auth: AuthService,
     private readonly sessao: SessaoService,
+    private readonly lembreteAlerta: LembreteAlertaService,
     private readonly router: Router
   ) {
-    this.assinatura = painel.novidades$.subscribe(lista => (this.novidades = lista));
+    this.assinaturas.add(painel.avisos$.subscribe(lista => (this.avisos = lista)));
+    this.assinaturas.add(lembreteAlerta.lista$.subscribe(lista => (this.lembretes = lista)));
   }
 
   ngOnInit(): void {
@@ -32,7 +36,7 @@ export class SinoAlertasComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.assinatura.unsubscribe();
+    this.assinaturas.unsubscribe();
   }
 
   get logado(): boolean {
@@ -40,20 +44,21 @@ export class SinoAlertasComponent implements OnInit, OnDestroy {
   }
 
   get naoLidos(): number {
-    return this.novidades.filter(item => !item.visto).length;
+    const avisos = this.avisos.filter(item => !item.lido).length;
+    const lembretes = this.lembretes.filter(item => !item.lido).length;
+    return avisos + lembretes;
   }
 
   async abrir(): Promise<void> {
     this.aberto = true;
     await this.painel.atualizar();
-    await this.painel.marcarVistas();
   }
 
   fechar(): void {
     this.aberto = false;
   }
 
-  foto(item: RadarNovidade): string {
+  foto(item: AvisoRadar): string {
     const foto = (item.foto ?? '').trim();
     if (!foto) {
       return 'assets/icon/favicon.png';
@@ -64,16 +69,23 @@ export class SinoAlertasComponent implements OnInit, OnDestroy {
     return `${environment.apiUrl}${foto.startsWith('/') ? foto : `/${foto}`}`;
   }
 
-  preco(item: RadarNovidade): string {
+  preco(item: AvisoRadar): string {
     if (item.preco == null || Number.isNaN(item.preco)) {
       return '';
     }
     return item.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
-  abrirLote(item: RadarNovidade): void {
+  async abrirLote(item: AvisoRadar): Promise<void> {
     this.aberto = false;
+    await this.painel.marcarLido(item);
     void this.router.navigate(['/lote', item.anuncioId]);
+  }
+
+  abrirLembrete(item: LembreteAlerta): void {
+    this.aberto = false;
+    this.lembreteAlerta.pedirAtivacao(item);
+    void this.router.navigate(['/tabs/tab2']);
   }
 
   meusRadares(): void {

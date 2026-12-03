@@ -31,3 +31,7 @@ npm-debug.log*
 .env.teste
 backend/src/main/resources/application-local.yml
 .webhook-token-dev.txt
+# Conta de serviço do Firebase. O google-services.json do app Android é config de cliente e pode ficar no módulo.
+*firebase-adminsdk*.json
+**/*adminsdk*.json
+**/serviceAccount*.json

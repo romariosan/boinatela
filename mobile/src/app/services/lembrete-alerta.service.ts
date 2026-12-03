@@ -53,7 +53,7 @@ export class LembreteAlertaService {
       ...pedido,
       id,
       titulo: this.tituloDe(pedido),
-      detalhe: 'Nenhum lote agora. Ative o alerta grátis e avisamos no WhatsApp da sua conta.',
+      detalhe: 'Nenhum lote agora. Ative o alerta grátis e avisamos no sino do aplicativo.',
       criadoEm: Date.now(),
       lido: false,
     };

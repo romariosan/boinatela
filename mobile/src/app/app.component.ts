@@ -21,6 +21,8 @@ import {
   logOutOutline,
   logoWhatsapp,
   moonOutline,
+  notifications,
+  notificationsOutline,
   pawOutline,
   personOutline,
   pricetagOutline,
@@ -38,6 +40,7 @@ import { Observable } from 'rxjs';
 import { aplicativoInstalado } from './landing/abrir-vitrine-no-aplicativo.guard';
 import { ConexaoService } from './services/conexao.service';
 import { FilaPublicacaoService } from './services/fila-publicacao.service';
+import { RadarPainelService } from './services/radar-painel.service';
 import { TemaService } from './services/tema.service';
 
 @Component({
@@ -50,9 +53,16 @@ export class AppComponent {
   readonly online$: Observable<boolean>;
 
   // TemaService entra aqui só para aplicar o modo sol salvo antes da primeira tela.
-  constructor(conexao: ConexaoService, _tema: TemaService, fila: FilaPublicacaoService, router: Router) {
+  constructor(
+    conexao: ConexaoService,
+    _tema: TemaService,
+    fila: FilaPublicacaoService,
+    radar: RadarPainelService,
+    router: Router
+  ) {
     this.online$ = conexao.online$;
     fila.iniciar();
+    radar.observar();
     const caminho = window.location.pathname;
     if (aplicativoInstalado() && (caminho === '/' || caminho === '/index.html')) {
       void router.navigateByUrl('/tabs/tab1', { replaceUrl: true });
@@ -87,6 +97,8 @@ export class AppComponent {
       shareSocialOutline,
       sunnyOutline,
       moonOutline,
+      notifications,
+      notificationsOutline,
       cloudUploadOutline,
       lockClosedOutline,
     });

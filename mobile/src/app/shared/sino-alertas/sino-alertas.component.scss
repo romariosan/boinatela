@@ -82,6 +82,23 @@
   color: var(--ion-color-medium);
 }
 
+.secao {
+  margin: 20px 16px 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ion-color-medium);
+}
+
+.lembrete {
+  width: calc(100% - 32px);
+  color: var(--ion-text-color);
+  text-align: left;
+}
+
+.novidade.nao-lido {
+  border-color: #22c55e;
+}
+
 .novidade {
   display: flex;
   gap: 12px;

@@ -58,6 +58,10 @@ compregado:
     cron: "0 0 9 * * ?"
   radar:
     enabled: true
+  push:
+    fcm:
+      # Caminho do JSON da conta de serviço, fora do repositório. Vazio ou ilegível = não manda push.
+      service-account: ${FIREBASE_SERVICE_ACCOUNT_JSON:}
   gemini:
     enriquecimento:
       # A cada minuto tenta a Gemini nos anúncios já gravados. "-" desliga.

@@ -7,8 +7,6 @@ import { Anuncio, NovoAnuncio } from '../models/anuncio';
 import { AnuncioService } from './anuncio.service';
 import { AuthService } from './auth.service';
 import { ConexaoService, pedidoNaoSaiu, registrarFalhaHttp } from './conexao.service';
-import { PlanoProService, limiteDeAnunciosAtingido } from './plano-pro.service';
-
 const BANCO = 'compregado';
 const LOJA = 'fila-publicacao';
 const NOVA_TENTATIVA_MS = 60_000;
@@ -66,7 +64,6 @@ export class FilaPublicacaoService {
     private readonly anuncios: AnuncioService,
     private readonly auth: AuthService,
     private readonly conexao: ConexaoService,
-    private readonly planoPro: PlanoProService,
     private readonly toastCtrl: ToastController,
     private readonly router: Router,
     private readonly zone: NgZone
@@ -166,13 +163,6 @@ export class FilaPublicacaoService {
       return true;
     } catch (erro) {
       registrarFalhaHttp('fila-publicacao', erro);
-      if (limiteDeAnunciosAtingido(erro)) {
-        // Fica guardado sem nova tentativa automática: o vendedor decide (virar PRO ou vender um lote).
-        item.erro = 'Limite de 3 anúncios grátis atingido. Marque um anúncio como vendido ou vire Vendedor PRO e toque em tentar de novo.';
-        await this.gravar(item);
-        void this.planoPro.exibirPaywallPro();
-        return true;
-      }
       const status = erro instanceof HttpErrorResponse ? erro.status : -1;
       if (pedidoNaoSaiu(erro)) {
         item.envioInterrompido = true;

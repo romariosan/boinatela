@@ -109,12 +109,12 @@
     <div class="radar-card">
       <p class="radar-titulo">🐮 Não encontrou o gado que procura?</p>
       <p *ngIf="logado; else avisoVisitante">
-        Avisamos no {{ numeroConta || 'seu WhatsApp' }} assim que um produtor postar um lote assim.
+        Avisamos no sino do aplicativo assim que um produtor postar um lote assim.
         {{ ondeDoRadar }}
       </p>
       <ng-template #avisoVisitante>
         <p>
-          Avisamos no WhatsApp da sua conta quando um produtor postar um lote assim. É grátis.
+          Avisamos no sino do aplicativo quando um produtor postar um lote assim. É grátis.
           Para ativar, entre ou cadastre-se. {{ ondeDoRadar }}
         </p>
       </ng-template>
