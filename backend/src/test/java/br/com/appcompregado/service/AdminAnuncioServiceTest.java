@@ -13,7 +13,14 @@ import br.com.appcompregado.domain.enums.CategoriaAnimal;
 import br.com.appcompregado.domain.enums.Raca;
 import br.com.appcompregado.domain.enums.StatusContato;
 import br.com.appcompregado.domain.enums.StatusPublicacao;
+import br.com.appcompregado.domain.enums.TipoVenda;
 import br.com.appcompregado.repository.AnuncioRepository;
+import br.com.appcompregado.repository.AvisoRepository;
+import br.com.appcompregado.repository.LeadContatoRepository;
+import br.com.appcompregado.repository.LeadConversaRepository;
+import br.com.appcompregado.repository.MensagemSaidaRepository;
+import br.com.appcompregado.repository.RadarNovidadeRepository;
+import br.com.appcompregado.web.dto.AdminAnuncioCriarRequest;
 import br.com.appcompregado.web.dto.AdminAnuncioEditarRequest;
 import br.com.appcompregado.web.dto.AdminAnuncioResponse;
 import java.math.BigDecimal;
@@ -32,6 +39,16 @@ class AdminAnuncioServiceTest {
 
     @Mock
     AnuncioRepository anuncios;
+    @Mock
+    LeadContatoRepository leads;
+    @Mock
+    LeadConversaRepository conversas;
+    @Mock
+    MensagemSaidaRepository mensagens;
+    @Mock
+    AvisoRepository avisos;
+    @Mock
+    RadarNovidadeRepository novidades;
 
     AdminAnuncioService service;
     Usuario admin;
@@ -39,7 +56,7 @@ class AdminAnuncioServiceTest {
 
     @BeforeEach
     void preparar() {
-        service = new AdminAnuncioService(anuncios);
+        service = new AdminAnuncioService(anuncios, leads, conversas, mensagens, avisos, novidades);
         admin = new Usuario();
         admin.setId(1L);
         admin.setNome("Admin");
@@ -136,7 +153,8 @@ class AdminAnuncioServiceTest {
                 5,
                 CategoriaAnimal.VACA,
                 Aptidao.CORTE,
-                Raca.NELORE);
+                Raca.NELORE,
+                TipoVenda.LOTE);
 
         AdminAnuncioResponse resp = service.editar(admin, 20L, body);
 
@@ -148,6 +166,7 @@ class AdminAnuncioServiceTest {
         assertThat(resp.categoriaAnimal()).isEqualTo(CategoriaAnimal.VACA);
         assertThat(resp.aptidao()).isEqualTo(Aptidao.CORTE);
         assertThat(resp.raca()).isEqualTo(Raca.NELORE);
+        assertThat(resp.tipoVenda()).isEqualTo(TipoVenda.LOTE);
         assertThat(resp.statusPublicacao()).isEqualTo(StatusPublicacao.PENDENTE);
     }
 
@@ -158,7 +177,7 @@ class AdminAnuncioServiceTest {
         when(anuncios.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         AdminAnuncioEditarRequest body = new AdminAnuncioEditarRequest(
-                null, null, null, "  ", null, null, null, null);
+                null, null, null, "  ", null, null, null, null, null);
 
         AdminAnuncioResponse resp = service.editar(admin, 21L, body);
 
@@ -172,11 +191,75 @@ class AdminAnuncioServiceTest {
         when(anuncios.findByIdWithVendedor(22L)).thenReturn(Optional.of(a));
 
         AdminAnuncioEditarRequest body = new AdminAnuncioEditarRequest(
-                "   ", null, null, null, null, null, null, null);
+                "   ", null, null, null, null, null, null, null, null);
 
         assertThatThrownBy(() -> service.editar(admin, 22L, body))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Título");
+    }
+
+    @Test
+    void listarTodos() {
+        when(anuncios.findTodosComVendedor())
+                .thenReturn(List.of(lote(1L, StatusPublicacao.APROVADO, StatusContato.REIVINDICADO)));
+        assertThat(service.listarTodos(admin)).hasSize(1);
+    }
+
+    @Test
+    void criarComFotoEntraNaVitrine() {
+        when(anuncios.save(any())).thenAnswer(inv -> {
+            Anuncio salvo = inv.getArgument(0);
+            salvo.setId(30L);
+            return salvo;
+        });
+
+        AdminAnuncioResponse resp = service.criar(admin, new AdminAnuncioCriarRequest(
+                "Garrotes em Formosa",
+                "Lote novo",
+                BigDecimal.valueOf(3000),
+                "Formosa - GO",
+                10,
+                CategoriaAnimal.GARROTE,
+                Aptidao.CORTE,
+                Raca.NELORE,
+                TipoVenda.CABECA,
+                "61999990001",
+                "https://appcompregado.com.br/uploads/g.jpg"));
+
+        assertThat(resp.id()).isEqualTo(30L);
+        assertThat(resp.statusPublicacao()).isEqualTo(StatusPublicacao.APROVADO);
+        assertThat(resp.cidade()).isEqualTo("Formosa - GO");
+        assertThat(resp.telefoneVendedor()).isEqualTo("61999990001");
+        assertThat(resp.tipoVenda()).isEqualTo(TipoVenda.CABECA);
+    }
+
+    @Test
+    void criarCidadeSemUfFalha() {
+        assertThatThrownBy(() -> service.criar(admin, new AdminAnuncioCriarRequest(
+                "Lote",
+                "desc",
+                BigDecimal.ONE,
+                "Formosa",
+                null,
+                CategoriaAnimal.VACA,
+                Aptidao.CORTE,
+                Raca.NELORE,
+                TipoVenda.LOTE,
+                null,
+                null)))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Cidade - UF");
+    }
+
+    @Test
+    void excluirRemoveOAnuncio() {
+        Anuncio a = lote(40L, StatusPublicacao.APROVADO, StatusContato.CONTATADO);
+        when(anuncios.findByIdWithVendedor(40L)).thenReturn(Optional.of(a));
+        when(conversas.idsPorAnuncio(List.of(40L))).thenReturn(List.of());
+
+        service.excluir(admin, 40L);
+
+        verify(anuncios).delete(a);
     }
 
     private Anuncio lote(Long id, StatusPublicacao pub, StatusContato contato) {

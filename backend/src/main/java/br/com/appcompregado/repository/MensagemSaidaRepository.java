@@ -75,4 +75,20 @@ public interface MensagemSaidaRepository extends JpaRepository<MensagemSaida, Lo
             where m.status = br.com.appcompregado.domain.enums.StatusMensagem.PENDENTE and m.expiraEm <= :agora
             """)
     int expirarPendentes(@Param("agora") LocalDateTime agora);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from MensagemSaida m where m.telefone in :numeros")
+    int deleteByTelefoneIn(@Param("numeros") Collection<String> numeros);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from MensagemSaida m where m.lead.id in :leads")
+    int deleteByLeadIdIn(@Param("leads") Collection<Long> leads);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update MensagemSaida m
+            set m.texto = replace(m.texto, :numero, '')
+            where m.texto like concat('%', :numero, '%')
+            """)
+    int esquecerNumeroNoTexto(@Param("numero") String numero);
 }

@@ -2,6 +2,7 @@ package br.com.appcompregado.web;
 
 import br.com.appcompregado.domain.Usuario;
 import br.com.appcompregado.service.AuthService;
+import br.com.appcompregado.service.ExclusaoContaService;
 import br.com.appcompregado.service.OtpCadastroService;
 import br.com.appcompregado.service.RecuperacaoSenhaService;
 import br.com.appcompregado.service.CadastroPendenteService;
@@ -19,12 +20,15 @@ import br.com.appcompregado.web.dto.VerificacaoStatusResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import java.util.Map;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -35,18 +39,21 @@ public class AuthController {
     private final RecuperacaoSenhaService recuperacao;
     private final OtpCadastroService otpCadastro;
     private final CadastroPendenteService cadastroPendente;
+    private final ExclusaoContaService exclusaoConta;
 
     public AuthController(
             AuthService authService,
             VerificacaoWhatsappService verificacao,
             RecuperacaoSenhaService recuperacao,
             OtpCadastroService otpCadastro,
-            CadastroPendenteService cadastroPendente) {
+            CadastroPendenteService cadastroPendente,
+            ExclusaoContaService exclusaoConta) {
         this.authService = authService;
         this.verificacao = verificacao;
         this.recuperacao = recuperacao;
         this.otpCadastro = otpCadastro;
         this.cadastroPendente = cadastroPendente;
+        this.exclusaoConta = exclusaoConta;
     }
 
     @PostMapping("/cadastro")
@@ -92,6 +99,16 @@ public class AuthController {
     @PostMapping("/redefinir-senha")
     public AuthResponse redefinirSenha(@Valid @RequestBody RedefinirSenhaRequest request) {
         return recuperacao.redefinir(request.whatsapp(), request.codigo(), request.novaSenha());
+    }
+
+    /** Só a conta do token. O corpo não escolhe outro usuário. */
+    @DeleteMapping("/conta")
+    public Map<String, String> excluirConta(@AuthenticationPrincipal Usuario usuario) {
+        if (usuario == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Entre para excluir a conta.");
+        }
+        exclusaoConta.excluir(usuario);
+        return Map.of("mensagem", "Conta excluída.");
     }
 
     @GetMapping("/verificar-status")

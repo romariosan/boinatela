@@ -1,12 +1,14 @@
 package br.com.appcompregado.web.dto;
 
 import br.com.appcompregado.domain.Anuncio;
+import br.com.appcompregado.domain.enums.AnuncioStatus;
 import br.com.appcompregado.domain.enums.Aptidao;
 import br.com.appcompregado.domain.enums.CategoriaAnimal;
 import br.com.appcompregado.domain.enums.Raca;
 import br.com.appcompregado.domain.enums.StatusContato;
 import br.com.appcompregado.domain.enums.StatusProcessamento;
 import br.com.appcompregado.domain.enums.StatusPublicacao;
+import br.com.appcompregado.domain.enums.TipoVenda;
 import br.com.appcompregado.repository.AnuncioBusca;
 import br.com.appcompregado.service.TextoAbordagem;
 import java.math.BigDecimal;
@@ -24,6 +26,8 @@ public record AdminAnuncioResponse(
         CategoriaAnimal categoriaAnimal,
         Aptidao aptidao,
         Raca raca,
+        TipoVenda tipoVenda,
+        AnuncioStatus status,
         String urlFotoPrincipal,
         List<String> fotos,
         String telefoneVendedor,
@@ -51,6 +55,8 @@ public record AdminAnuncioResponse(
                 anuncio.getCategoriaAnimal(),
                 anuncio.getAptidao(),
                 anuncio.getRaca(),
+                anuncio.getTipoVenda(),
+                anuncio.getStatus(),
                 anuncio.getUrlFotoPrincipal(),
                 List.copyOf(anuncio.getFotos()),
                 telefone,

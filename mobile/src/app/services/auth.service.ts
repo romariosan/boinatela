@@ -166,6 +166,15 @@ export class AuthService {
     );
   }
 
+  /** Apaga a conta do token. A sessão local só sai depois, em {@link sair}. */
+  excluirConta(): Promise<void> {
+    return firstValueFrom(
+      this.http.delete(`${environment.apiUrl}/api/auth/conta`, {
+        headers: new HttpHeaders({ Authorization: `Bearer ${this.token ?? ''}` }),
+      })
+    ).then(() => undefined);
+  }
+
   marcarVerificado(): void {
     const atual = this.usuario.value;
     if (atual && !atual.telefoneVerificado) {

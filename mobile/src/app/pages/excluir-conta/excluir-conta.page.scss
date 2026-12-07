@@ -1,0 +1,45 @@
+.excluir-conta {
+  --background: var(--ion-background-color, #121212);
+}
+
+.miolo {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+}
+
+.miolo img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.marca {
+  margin: 8px 0 0;
+  color: var(--ion-text-color);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+h1 {
+  margin: 16px 0 8px;
+  color: var(--ion-text-color);
+  font-size: 1.55rem;
+  line-height: 1.25;
+}
+
+p {
+  margin: 0 0 14px;
+  color: var(--ion-text-color);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.conta {
+  margin-top: 8px;
+}
+
+ion-button {
+  min-height: 48px;
+  margin-top: 8px;
+}

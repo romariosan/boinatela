@@ -50,12 +50,14 @@
 .pin-foto {
   position: relative;
   background: #0d1f14;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
 }
 
 .pin-foto img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  height: 100%;
   object-fit: cover;
 }
 
@@ -148,7 +150,7 @@
 }
 
 .pin-placeholder {
-  aspect-ratio: 4 / 5;
+  height: 100%;
   display: grid;
   place-items: center;
   color: var(--ion-color-medium);

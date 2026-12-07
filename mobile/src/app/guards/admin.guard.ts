@@ -4,8 +4,7 @@ import { AuthService } from '../services/auth.service';
 
 /**
  * Só conta com admin=true no JWT/sessão.
- * Sem login (ou sem role), manda para a Conta com returnUrl=/admin
- * para abrir o modal de entrar e voltar ao painel.
+ * Sem login (ou sem a role), volta para a tela de entrar em /ranger.
  */
 export const adminGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
@@ -14,7 +13,5 @@ export const adminGuard: CanActivateFn = () => {
   if (usuario?.token && usuario.admin === true) {
     return true;
   }
-  return router.createUrlTree(['/tabs/tab3'], {
-    queryParams: { returnUrl: '/admin' },
-  });
+  return router.createUrlTree(['/ranger']);
 };

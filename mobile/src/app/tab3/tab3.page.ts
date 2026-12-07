@@ -15,6 +15,7 @@ import {
 import { AnuncioService } from '../services/anuncio.service';
 import { pedidoNaoSaiu, registrarFalhaHttp, sessaoInvalida } from '../services/conexao.service';
 import { AuthService } from '../services/auth.service';
+import { ExclusaoContaService } from '../services/exclusao-conta.service';
 import { FilaPublicacaoService, PublicacaoPendente } from '../services/fila-publicacao.service';
 import { SessaoService } from '../services/sessao.service';
 import { TemaService } from '../services/tema.service';
@@ -50,6 +51,7 @@ export class Tab3Page implements OnInit {
 
   constructor(
     private readonly auth: AuthService,
+    private readonly exclusaoConta: ExclusaoContaService,
     private readonly anunciosApi: AnuncioService,
     private readonly fila: FilaPublicacaoService,
     readonly tema: TemaService,
@@ -86,7 +88,7 @@ export class Tab3Page implements OnInit {
       }
     });
     this.rota.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
-      if (params.get('returnUrl') === '/admin') {
+      if (params.get('returnUrl') === '/ranger') {
         void this.seguirParaAdminAposLogin();
       }
     });
@@ -94,7 +96,7 @@ export class Tab3Page implements OnInit {
 
   ionViewWillEnter(): void {
     // Na primeira entrada a inscrição do ngOnInit já carregou; depois, recarrega para pegar anúncios novos.
-    // O deep link /admin é só via queryParamMap — evita dois modais de login empilhados.
+    // O deep link /ranger é só via queryParamMap — evita dois modais de login empilhados.
     if (this.primeiraEntrada) {
       this.primeiraEntrada = false;
       return;
@@ -104,7 +106,7 @@ export class Tab3Page implements OnInit {
     }
   }
 
-  /** Deep link /admin sem sessão: Conta pede login e, se for admin, abre o painel. */
+  /** Deep link /ranger sem sessão: Conta pede login e, se for admin, abre o painel. */
   private async seguirParaAdminAposLogin(): Promise<void> {
     if (this.levandoParaAdmin) {
       return;
@@ -121,7 +123,7 @@ export class Tab3Page implements OnInit {
         await this.avisar('Esta conta não tem acesso de administrador.', 'warning');
         return;
       }
-      void this.router.navigateByUrl('/admin');
+      void this.router.navigateByUrl('/ranger/painel');
     } finally {
       this.levandoParaAdmin = false;
     }
@@ -148,7 +150,7 @@ export class Tab3Page implements OnInit {
   }
 
   abrirAdmin(): void {
-    void this.router.navigateByUrl('/admin');
+    void this.router.navigateByUrl('/ranger');
   }
 
   editar(id: number): void {
@@ -204,6 +206,17 @@ export class Tab3Page implements OnInit {
   async sair(): Promise<void> {
     this.auth.sair();
     await this.avisar('Você saiu da conta.', 'medium');
+  }
+
+  async excluirConta(): Promise<void> {
+    try {
+      const excluiu = await this.exclusaoConta.confirmarEExcluir();
+      if (excluiu) {
+        await this.avisar('Sua conta do CompreGado foi excluída.', 'success');
+      }
+    } catch (erro) {
+      await this.tratarErroExclusao(erro);
+    }
   }
 
   recarregar(): void {
@@ -304,6 +317,20 @@ export class Tab3Page implements OnInit {
         );
       }
     }
+  }
+
+  private async tratarErroExclusao(erro: unknown): Promise<void> {
+    registrarFalhaHttp('excluir-conta', erro);
+    if (sessaoInvalida(erro)) {
+      this.auth.sair();
+      await this.avisar('Sua sessão expirou. Entre de novo para excluir a conta.', 'warning');
+      return;
+    }
+    if (pedidoNaoSaiu(erro)) {
+      await this.avisar('Sem internet. A conta continua no ar.', 'warning');
+      return;
+    }
+    await this.avisar('Não foi possível excluir a conta. Tente de novo.', 'danger');
   }
 
   private async tratarErroAcao(erro: unknown, anuncioId: number): Promise<void> {

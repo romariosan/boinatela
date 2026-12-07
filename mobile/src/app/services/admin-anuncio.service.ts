@@ -15,6 +15,8 @@ export interface AdminAnuncio {
   categoriaAnimal?: string;
   aptidao?: string;
   raca?: string;
+  tipoVenda?: string;
+  status?: string;
   urlFotoPrincipal?: string;
   fotos?: string[];
   telefoneVendedor?: string;
@@ -36,6 +38,21 @@ export interface AdminAnuncioEditar {
   categoriaAnimal?: string | null;
   aptidao?: string | null;
   raca?: string | null;
+  tipoVenda?: string | null;
+}
+
+export interface AdminAnuncioCriar {
+  titulo: string;
+  descricao: string;
+  preco: number;
+  cidade: string;
+  quantidade: number | null;
+  categoriaAnimal: string;
+  aptidao: string;
+  raca: string;
+  tipoVenda: string;
+  whatsapp: string | null;
+  urlFoto: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -44,6 +61,30 @@ export class AdminAnuncioService {
     private readonly http: HttpClient,
     private readonly auth: AuthService
   ) {}
+
+  listarTodos(): Promise<AdminAnuncio[]> {
+    return firstValueFrom(
+      this.http.get<AdminAnuncio[]>(`${environment.apiUrl}/api/admin/anuncios`, {
+        headers: this.headers(),
+      })
+    );
+  }
+
+  criar(body: AdminAnuncioCriar): Promise<AdminAnuncio> {
+    return firstValueFrom(
+      this.http.post<AdminAnuncio>(`${environment.apiUrl}/api/admin/anuncios`, body, {
+        headers: this.headers(),
+      })
+    );
+  }
+
+  excluir(id: number): Promise<void> {
+    return firstValueFrom(
+      this.http.delete(`${environment.apiUrl}/api/admin/anuncios/${id}`, {
+        headers: this.headers(),
+      })
+    ).then(() => undefined);
+  }
 
   listarPendentes(): Promise<AdminAnuncio[]> {
     return firstValueFrom(

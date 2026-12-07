@@ -11,6 +11,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -76,6 +77,13 @@ public interface AnuncioRepository extends JpaRepository<Anuncio, Long>, JpaSpec
 
     @Query("SELECT a FROM Anuncio a JOIN FETCH a.vendedor WHERE a.id = :id")
     Optional<Anuncio> findByIdWithVendedor(@Param("id") Long id);
+
+    /** Painel admin: todos os anúncios, inclusive pausados, vendidos e fora da vitrine. */
+    @Query("""
+            SELECT a FROM Anuncio a JOIN FETCH a.vendedor
+            ORDER BY a.id DESC
+            """)
+    List<Anuncio> findTodosComVendedor();
 
     @Query("SELECT a FROM Anuncio a JOIN FETCH a.vendedor v WHERE v.id = :vendedorId ORDER BY a.id DESC")
     List<Anuncio> doVendedor(@Param("vendedorId") Long vendedorId);
@@ -152,4 +160,24 @@ public interface AnuncioRepository extends JpaRepository<Anuncio, Long>, JpaSpec
             """)
     List<Long> idsGeminiPendente(
             @Param("agora") LocalDateTime agora, @Param("maximo") int maximo, Pageable pagina);
+
+    @Query("select a.id from Anuncio a where a.vendedor.id = :vendedorId")
+    List<Long> idsDoVendedor(@Param("vendedorId") Long vendedorId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update Anuncio a
+            set a.telefoneVendedorOriginal = null
+            where a.telefoneVendedorOriginal in :numeros
+              and a.vendedor.id <> :vendedorId
+            """)
+    int esquecerTelefoneAlheio(@Param("numeros") Collection<String> numeros, @Param("vendedorId") Long vendedorId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update Anuncio a
+            set a.descricao = replace(a.descricao, :numero, '')
+            where a.descricao like concat('%', :numero, '%')
+            """)
+    int esquecerNumeroNaDescricao(@Param("numero") String numero);
 }

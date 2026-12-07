@@ -1,0 +1,42 @@
+<ion-content class="login-fundo">
+  <main class="login-caixa">
+    <img src="assets/icon/logo-white.png" alt="CompreGado" class="logo" />
+    <h1>Administração</h1>
+    <p class="subtitulo">Entre com a conta de administrador para gerir os anúncios.</p>
+
+    <p class="aviso" *ngIf="contaComum">
+      Você está em uma conta comum.
+      <button type="button" class="link" (click)="usarOutraConta()">Usar outra conta</button>
+    </p>
+
+    <form (ngSubmit)="entrar()">
+      <label>
+        WhatsApp
+        <ion-input
+          type="tel"
+          inputmode="tel"
+          autocomplete="username"
+          placeholder="61 99999-0000"
+          [(ngModel)]="whatsapp"
+          name="whatsapp"
+          [disabled]="enviando"
+        ></ion-input>
+      </label>
+      <label>
+        Senha
+        <ion-input
+          type="password"
+          autocomplete="current-password"
+          [(ngModel)]="senha"
+          name="senha"
+          [disabled]="enviando"
+        ></ion-input>
+      </label>
+      <p class="erro" *ngIf="erro" role="alert">{{ erro }}</p>
+      <ion-button type="submit" expand="block" [disabled]="enviando">
+        {{ enviando ? 'Entrando…' : 'Entrar' }}
+      </ion-button>
+    </form>
+    <a class="voltar" routerLink="/">Voltar ao site</a>
+  </main>
+</ion-content>

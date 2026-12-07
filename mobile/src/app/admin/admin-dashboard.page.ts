@@ -1,12 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular/lazy';
-import { AdminAnuncio, AdminAnuncioEditar, AdminAnuncioService } from '../services/admin-anuncio.service';
+import { AlertController, ToastController } from '@ionic/angular/lazy';
+import {
+  AdminAnuncio,
+  AdminAnuncioCriar,
+  AdminAnuncioEditar,
+  AdminAnuncioService,
+} from '../services/admin-anuncio.service';
+import { environment } from '../../environments/environment';
 import { AuthService } from '../services/auth.service';
 import { registrarFalhaHttp } from '../services/conexao.service';
 
-type Aba = 'moderacao' | 'prospeccao';
+type Aba = 'anuncios' | 'moderacao' | 'prospeccao';
 
 interface EtapaFunil {
   id: 'CAPTADO' | 'PROCESSADO' | 'AGUARDANDO_REIVINDICACAO' | 'PUBLICADO';
@@ -24,6 +30,9 @@ interface FormEdicao {
   categoriaAnimal: string;
   aptidao: string;
   raca: string;
+  tipoVenda: string;
+  whatsapp: string;
+  urlFoto: string;
 }
 
 @Component({
@@ -33,8 +42,10 @@ interface FormEdicao {
   standalone: false,
 })
 export class AdminDashboardPage implements OnInit {
-  aba: Aba = 'moderacao';
+  aba: Aba = 'anuncios';
   carregando = false;
+  busca = '';
+  todos: AdminAnuncio[] = [];
   pendentes: AdminAnuncio[] = [];
   prospeccao: AdminAnuncio[] = [];
   usandoAmostra = false;
@@ -44,6 +55,11 @@ export class AdminDashboardPage implements OnInit {
 
   readonly categorias = ['BEZERRO', 'GARROTE', 'VACA', 'TOURO'];
   readonly aptidoes = ['CORTE', 'LEITE', 'REPRODUCAO'];
+  readonly tiposVenda = [
+    { id: 'CABECA', rotulo: 'Por cabeça' },
+    { id: 'KG', rotulo: 'Por kg' },
+    { id: 'LOTE', rotulo: 'Lote fechado' },
+  ];
   readonly racas = [
     'NELORE', 'ANGUS', 'GIROLANDO', 'BRAHMAN', 'SENEPOL', 'BRANGUS',
     'GUZERA', 'TABAPUA', 'GIR', 'HOLANDES', 'CARACU', 'CANCHIM', 'MISTO', 'OUTRA',
@@ -116,10 +132,32 @@ export class AdminDashboardPage implements OnInit {
     private readonly admin: AdminAnuncioService,
     private readonly auth: AuthService,
     private readonly toast: ToastController,
+    private readonly alert: AlertController,
     private readonly router: Router,
     private readonly zone: NgZone,
     private readonly cdr: ChangeDetectorRef
   ) {}
+
+  get listaAnuncios(): AdminAnuncio[] {
+    const q = this.busca.trim().toLowerCase();
+    if (!q) {
+      return this.todos;
+    }
+    return this.todos.filter(item => {
+      const texto = [
+        item.titulo,
+        item.cidade,
+        item.vendedorNome,
+        item.telefoneVendedor,
+        item.categoriaAnimal,
+        String(item.id),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return texto.includes(q);
+    });
+  }
 
   get listaModeracao(): AdminAnuncio[] {
     return this.pendentes.length ? this.pendentes : this.usandoAmostra ? this.amostraModeracao : [];
@@ -152,7 +190,12 @@ export class AdminDashboardPage implements OnInit {
       this.usandoAmostra = false;
     });
     try {
-      if (this.aba === 'moderacao') {
+      if (this.aba === 'anuncios') {
+        const todos = await this.admin.listarTodos();
+        this.atualizar(() => {
+          this.todos = todos;
+        });
+      } else if (this.aba === 'moderacao') {
         const pendentes = await this.admin.listarPendentes();
         this.atualizar(() => {
           this.pendentes = pendentes;
@@ -170,7 +213,7 @@ export class AdminDashboardPage implements OnInit {
       await this.avisar(this.mensagemErro(erro, 'Não foi possível carregar a fila.'));
       if (erro instanceof HttpErrorResponse && (erro.status === 401 || erro.status === 400)) {
         if (!this.auth.snapshot?.admin) {
-          void this.router.navigateByUrl('/tabs/tab1');
+          void this.router.navigateByUrl('/ranger');
         }
       }
     } finally {
@@ -243,7 +286,7 @@ export class AdminDashboardPage implements OnInit {
         return;
       }
       vistas.add(limpa);
-      lista.push(limpa);
+      lista.push(limpa.startsWith('/') ? `${environment.apiUrl}${limpa}` : limpa);
     };
     acrescentar(item.urlFotoPrincipal);
     for (const foto of item.fotos ?? []) {
@@ -398,9 +441,36 @@ export class AdminDashboardPage implements OnInit {
         categoriaAnimal: item.categoriaAnimal ?? '',
         aptidao: item.aptidao ?? '',
         raca: item.raca ?? '',
+        tipoVenda: item.tipoVenda ?? '',
+        whatsapp: item.telefoneVendedor ?? '',
+        urlFoto: item.urlFotoPrincipal ?? '',
       };
       this.editando = true;
     });
+  }
+
+  abrirCriacao(): void {
+    this.atualizar(() => {
+      this.form = {
+        id: 0,
+        titulo: '',
+        descricao: '',
+        preco: null,
+        cidade: '',
+        quantidade: null,
+        categoriaAnimal: 'BEZERRO',
+        aptidao: 'CORTE',
+        raca: 'NELORE',
+        tipoVenda: 'CABECA',
+        whatsapp: '',
+        urlFoto: '',
+      };
+      this.editando = true;
+    });
+  }
+
+  get criando(): boolean {
+    return !!this.form && this.form.id === 0;
   }
 
   fecharEdicao(): void {
@@ -413,6 +483,10 @@ export class AdminDashboardPage implements OnInit {
 
   async salvarEdicao(): Promise<void> {
     if (!this.form || this.form.id < 0) {
+      return;
+    }
+    if (this.form.id === 0) {
+      await this.criarAnuncio();
       return;
     }
     const titulo = (this.form.titulo ?? '').trim();
@@ -429,6 +503,7 @@ export class AdminDashboardPage implements OnInit {
       categoriaAnimal: this.form.categoriaAnimal || null,
       aptidao: this.form.aptidao || null,
       raca: this.form.raca || null,
+      tipoVenda: this.form.tipoVenda || null,
     };
     this.atualizar(() => {
       this.salvandoEdicao = true;
@@ -436,8 +511,10 @@ export class AdminDashboardPage implements OnInit {
     try {
       const atualizado = await this.admin.editar(this.form.id, body);
       this.atualizar(() => {
-        this.pendentes = this.pendentes.map(a => (a.id === atualizado.id ? atualizado : a));
-        this.prospeccao = this.prospeccao.map(a => (a.id === atualizado.id ? atualizado : a));
+        const trocar = (lista: AdminAnuncio[]) => lista.map(a => (a.id === atualizado.id ? atualizado : a));
+        this.todos = trocar(this.todos);
+        this.pendentes = trocar(this.pendentes);
+        this.prospeccao = trocar(this.prospeccao);
         this.editando = false;
         this.form = null;
       });
@@ -449,6 +526,120 @@ export class AdminDashboardPage implements OnInit {
       this.atualizar(() => {
         this.salvandoEdicao = false;
       });
+    }
+  }
+
+  async excluir(item: AdminAnuncio): Promise<void> {
+    if (item.id < 0) {
+      return;
+    }
+    const alerta = await this.alert.create({
+      header: 'Excluir anúncio',
+      message: `Excluir “${item.titulo}”? Essa ação não desfaz.`,
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Excluir',
+          role: 'destructive',
+          handler: () => {
+            void this.confirmarExclusao(item);
+          },
+        },
+      ],
+    });
+    await alerta.present();
+  }
+
+  irParaSite(): void {
+    void this.router.navigateByUrl('/');
+  }
+
+  sair(): void {
+    this.auth.sair();
+    void this.router.navigateByUrl('/ranger');
+  }
+
+  rotuloStatus(item: AdminAnuncio): string {
+    if (item.status === 'VENDIDO') {
+      return 'Vendido';
+    }
+    if (item.status === 'PAUSADO') {
+      return 'Pausado';
+    }
+    if (item.statusPublicacao === 'PENDENTE') {
+      return 'Pendente';
+    }
+    if (item.statusPublicacao === 'REJEITADO') {
+      return 'Rejeitado';
+    }
+    return 'Ativo';
+  }
+
+  private async criarAnuncio(): Promise<void> {
+    if (!this.form) {
+      return;
+    }
+    const titulo = (this.form.titulo ?? '').trim();
+    if (!titulo) {
+      await this.avisar('Informe o título.');
+      return;
+    }
+    if (this.form.preco == null || this.form.preco < 0) {
+      await this.avisar('Informe um preço válido. Use 0 para “a combinar”.');
+      return;
+    }
+    const cidade = (this.form.cidade ?? '').trim();
+    if (cidade && !/^.+ - [A-Za-z]{2}$/.test(cidade) && cidade.toLowerCase() !== 'local a combinar') {
+      await this.avisar('Use o formato Cidade - UF, por exemplo Formosa - GO.');
+      return;
+    }
+    const body: AdminAnuncioCriar = {
+      titulo,
+      descricao: this.form.descricao ?? '',
+      preco: this.form.preco,
+      cidade: cidade || 'Local a combinar',
+      quantidade: this.form.quantidade,
+      categoriaAnimal: this.form.categoriaAnimal,
+      aptidao: this.form.aptidao,
+      raca: this.form.raca,
+      tipoVenda: this.form.tipoVenda || 'CABECA',
+      whatsapp: (this.form.whatsapp ?? '').replace(/\D/g, '') || null,
+      urlFoto: (this.form.urlFoto ?? '').trim() || null,
+    };
+    this.atualizar(() => {
+      this.salvandoEdicao = true;
+    });
+    try {
+      const criado = await this.admin.criar(body);
+      this.atualizar(() => {
+        this.todos = [criado, ...this.todos.filter(a => a.id !== criado.id)];
+        this.editando = false;
+        this.form = null;
+        this.aba = 'anuncios';
+      });
+      await this.avisar(criado.urlFotoPrincipal ? 'Anúncio publicado na vitrine.' : 'Anúncio criado. Sem foto, fica fora da vitrine.');
+    } catch (erro) {
+      registrarFalhaHttp('admin-criar', erro);
+      await this.avisar(this.mensagemErro(erro, 'Não foi possível criar o anúncio.'));
+    } finally {
+      this.atualizar(() => {
+        this.salvandoEdicao = false;
+      });
+    }
+  }
+
+  private async confirmarExclusao(item: AdminAnuncio): Promise<void> {
+    try {
+      await this.admin.excluir(item.id);
+      this.atualizar(() => {
+        this.todos = this.todos.filter(a => a.id !== item.id);
+        this.pendentes = this.pendentes.filter(a => a.id !== item.id);
+        this.prospeccao = this.prospeccao.filter(a => a.id !== item.id);
+      });
+      await this.avisar('Anúncio excluído.');
+    } catch (erro) {
+      registrarFalhaHttp('admin-excluir', erro);
+      await this.avisar(this.mensagemErro(erro, 'Não foi possível excluir.'));
     }
   }
 

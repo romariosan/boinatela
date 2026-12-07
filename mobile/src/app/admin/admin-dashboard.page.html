@@ -1,12 +1,19 @@
 <ion-header>
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/tab3"></ion-back-button>
+      <ion-button (click)="irParaSite()">Site</ion-button>
     </ion-buttons>
-    <ion-title>Admin CompreGado</ion-title>
+    <ion-title>Administração</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="abrirCriacao()">Novo anúncio</ion-button>
+      <ion-button (click)="sair()">Sair</ion-button>
+    </ion-buttons>
   </ion-toolbar>
   <ion-toolbar>
     <ion-segment [value]="aba" (ionChange)="trocarAba($event)">
+      <ion-segment-button value="anuncios">
+        <ion-label>Anúncios</ion-label>
+      </ion-segment-button>
       <ion-segment-button value="moderacao">
         <ion-label>Moderação</ion-label>
       </ion-segment-button>
@@ -23,6 +30,33 @@
   </ion-refresher>
 
   <div class="estado" *ngIf="carregando">Carregando…</div>
+
+  <ng-container *ngIf="!carregando && aba === 'anuncios'">
+    <ion-searchbar
+      placeholder="Buscar por título, cidade, vendedor ou número"
+      [value]="busca"
+      (ionInput)="busca = $any($event).detail.value ?? ''"
+      debounce="150"
+    ></ion-searchbar>
+    <p class="dica" *ngIf="!todos.length">Nenhum anúncio cadastrado.</p>
+    <p class="dica" *ngIf="todos.length && !listaAnuncios.length">Nenhum anúncio com essa busca.</p>
+    <div class="masonry">
+      <article class="pin" *ngFor="let item of listaAnuncios">
+        <ng-container *ngTemplateOutlet="galeria; context: { $implicit: item }"></ng-container>
+        <div class="pin-corpo">
+          <h2>{{ item.titulo }}</h2>
+          <p class="preco">{{ item.precoFormatado }}</p>
+          <p class="meta">{{ item.cidade || 'Local a combinar' }}</p>
+          <p class="meta">{{ item.vendedorNome || 'Vendedor' }} · {{ item.telefoneVendedor || 'sem telefone' }}</p>
+          <p class="meta">{{ rotuloStatus(item) }}<span *ngIf="item.categoriaAnimal"> · {{ item.categoriaAnimal }}</span></p>
+          <div class="acoes">
+            <ion-button fill="outline" size="small" (click)="abrirEdicao(item)">Editar</ion-button>
+            <ion-button color="danger" fill="outline" size="small" (click)="excluir(item)">Excluir</ion-button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </ng-container>
 
   <ng-container *ngIf="!carregando && aba === 'moderacao'">
     <p class="dica" *ngIf="!listaModeracao.length && !usandoAmostra">
@@ -53,6 +87,7 @@
               (click)="aprovar(item)"
             >Aprovar</ion-button>
             <ion-button color="danger" fill="outline" size="small" (click)="rejeitar(item)">Rejeitar</ion-button>
+            <ion-button color="danger" fill="clear" size="small" (click)="excluir(item)">Excluir</ion-button>
           </div>
         </div>
       </article>
@@ -84,6 +119,7 @@
               Chamar no WhatsApp
             </ion-button>
             <ion-button fill="outline" size="small" (click)="marcarContatado(item)">Contatado</ion-button>
+            <ion-button color="danger" fill="clear" size="small" (click)="excluir(item)">Excluir</ion-button>
           </div>
         </div>
       </article>
@@ -135,7 +171,7 @@
   <div class="editar-fundo" *ngIf="editando && form" (click)="fecharEdicao()"></div>
   <aside class="editar-painel" *ngIf="editando && form" role="dialog" aria-label="Editar anúncio">
     <header class="editar-cabecalho">
-      <h2>Editar anúncio #{{ form.id }}</h2>
+      <h2>{{ criando ? 'Novo anúncio' : 'Editar anúncio #' + form.id }}</h2>
       <ion-button fill="clear" size="small" (click)="fecharEdicao()">Fechar</ion-button>
     </header>
     <div class="editar-campos">
@@ -177,10 +213,24 @@
           <ion-select-option *ngFor="let r of racas" [value]="r">{{ r }}</ion-select-option>
         </ion-select>
       </label>
+      <label>
+        Tipo de venda
+        <ion-select [(ngModel)]="form.tipoVenda" name="tipoVenda" interface="popover" placeholder="—">
+          <ion-select-option *ngFor="let t of tiposVenda" [value]="t.id">{{ t.rotulo }}</ion-select-option>
+        </ion-select>
+      </label>
+      <label *ngIf="criando">
+        WhatsApp do vendedor (opcional)
+        <ion-input type="tel" [(ngModel)]="form.whatsapp" name="whatsapp" placeholder="61 99999-0000"></ion-input>
+      </label>
+      <label *ngIf="criando">
+        Link da foto (opcional)
+        <ion-input [(ngModel)]="form.urlFoto" name="urlFoto" placeholder="https://..."></ion-input>
+      </label>
     </div>
     <footer class="editar-acoes">
       <ion-button expand="block" [disabled]="salvandoEdicao" (click)="salvarEdicao()">
-        {{ salvandoEdicao ? 'Salvando…' : 'Salvar' }}
+        {{ salvandoEdicao ? 'Salvando…' : (criando ? 'Publicar' : 'Salvar') }}
       </ion-button>
     </footer>
   </aside>

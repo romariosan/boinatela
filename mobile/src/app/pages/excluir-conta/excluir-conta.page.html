@@ -1,0 +1,52 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Excluir conta</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="excluir-conta">
+  <article class="miolo">
+    <img src="assets/icon/logo.png" alt="" width="64" height="64" />
+    <p class="marca">CompreGado</p>
+
+    <ng-container *ngIf="!excluida; else sucesso">
+      <h1>Excluir a conta do CompreGado</h1>
+      <p>
+        Esta página apaga a conta do CompreGado e os dados pessoais ligados ao WhatsApp dela.
+        Saem a conta, os radares, os alertas e os anúncios. Isso não pode ser desfeito.
+      </p>
+      <p>
+        Mensagens que já saíram para o WhatsApp de outra pessoa não são apagadas da conversa dela.
+      </p>
+
+      <ng-container *ngIf="usuario$ | async as usuario; else visitante">
+        <p class="conta">
+          Conta que será excluída: <strong>{{ usuario.nome }}</strong>,
+          WhatsApp {{ formatarWhatsapp(usuario.whatsapp) }}.
+        </p>
+        <ion-button expand="block" color="danger" (click)="excluir()" [disabled]="ocupado">
+          <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
+          Excluir conta
+        </ion-button>
+        <ion-button expand="block" fill="outline" (click)="inicio()">Cancelar</ion-button>
+      </ng-container>
+
+      <ng-template #visitante>
+        <p class="conta">Entre com o WhatsApp da conta. Depois você confirma a exclusão nesta mesma página.</p>
+        <ion-button expand="block" class="botao-whatsapp" (click)="entrar()">
+          <ion-icon slot="start" name="logo-whatsapp" aria-hidden="true"></ion-icon>
+          Entrar com WhatsApp
+        </ion-button>
+        <ion-button expand="block" fill="outline" (click)="inicio()">Voltar ao início</ion-button>
+      </ng-template>
+    </ng-container>
+
+    <ng-template #sucesso>
+      <h1>A conta do CompreGado foi excluída</h1>
+      <p>
+        A sessão foi encerrada. A conta, os radares, os alertas e os anúncios foram apagados.
+      </p>
+      <ion-button expand="block" (click)="inicio()">Voltar ao início</ion-button>
+    </ng-template>
+  </article>
+</ion-content>

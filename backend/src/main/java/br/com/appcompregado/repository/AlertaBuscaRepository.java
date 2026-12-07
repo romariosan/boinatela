@@ -1,9 +1,11 @@
 package br.com.appcompregado.repository;
 
 import br.com.appcompregado.domain.AlertaBusca;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -20,6 +22,10 @@ public interface AlertaBuscaRepository extends JpaRepository<AlertaBusca, Long> 
     long countByWhatsappAndAtivoTrue(String whatsapp);
 
     long countByWhatsapp(String whatsapp);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from AlertaBusca a where a.whatsapp in :numeros")
+    int deleteByWhatsappIn(@Param("numeros") Collection<String> numeros);
 
     /**
      * Cidade em branco casa com qualquer anúncio. Sigla de 2 letras casa com o sufixo " - UF".

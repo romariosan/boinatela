@@ -5,7 +5,6 @@
 export const environment = {
   production: false,
   // Testes locais apontam para a API pública. O build de produção usa o mesmo host.
-  // Testes locais apontam para a API pública. O build de produção usa o mesmo host.
   apiUrl: 'https://api-compregado.romaapp.cloud',
   /** Número do bot que recebe o código de verificação (DDI + DDD + número). */
   whatsappVerificacao: '5561994044146',

@@ -42,6 +42,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/verificar-status").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/auth/verificar/solicitar", "/api/auth/verificar/confirmar")
                                 .authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/auth/conta").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/robo/fila").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/robo/entrada").permitAll()

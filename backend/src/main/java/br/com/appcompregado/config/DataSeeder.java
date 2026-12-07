@@ -105,4 +105,19 @@ public class DataSeeder {
         item.setStatusPublicacao(StatusPublicacao.APROVADO);
         return item;
     }
+
+    /** Conta só do perfil local, para abrir /ranger sem depender da base de produção. */
+    @Bean
+    CommandLineRunner seedAdminLocal(UsuarioRepository usuarios, PasswordEncoder passwordEncoder) {
+        return args -> usuarios.findByWhatsapp("61900000001").orElseGet(() -> {
+            Usuario admin = new Usuario();
+            admin.setNome("Admin CompreGado");
+            admin.setWhatsapp("61900000001");
+            admin.setSenha(passwordEncoder.encode("admin123"));
+            admin.setAdmin(true);
+            admin.setPremium(true);
+            admin.setTelefoneVerificado(true);
+            return usuarios.save(admin);
+        });
+    }
 }

@@ -23,6 +23,11 @@ const routes: Routes = [
       import('./pages/privacy-policy/privacy-policy.module').then(m => m.PrivacyPolicyPageModule),
   },
   {
+    path: 'excluir-conta',
+    loadChildren: () =>
+      import('./pages/excluir-conta/excluir-conta.module').then(m => m.ExcluirContaPageModule),
+  },
+  {
     path: 'lote/:id/vendido',
     loadChildren: () =>
       import('./anuncio-detalhe/anuncio-detalhe.module').then(m => m.AnuncioDetalhePageModule),
@@ -33,7 +38,7 @@ const routes: Routes = [
       import('./anuncio-detalhe/anuncio-detalhe.module').then(m => m.AnuncioDetalhePageModule),
   },
   {
-    path: 'admin',
+    path: 'ranger',
     loadChildren: () =>
       import('./admin/admin-dashboard.module').then(m => m.AdminDashboardPageModule),
   },

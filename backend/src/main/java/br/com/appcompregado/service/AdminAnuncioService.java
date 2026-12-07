@@ -2,13 +2,22 @@ package br.com.appcompregado.service;
 
 import br.com.appcompregado.domain.Anuncio;
 import br.com.appcompregado.domain.Usuario;
+import br.com.appcompregado.domain.enums.AnuncioStatus;
 import br.com.appcompregado.domain.enums.StatusContato;
+import br.com.appcompregado.domain.enums.StatusProcessamento;
 import br.com.appcompregado.domain.enums.StatusPublicacao;
 import br.com.appcompregado.repository.AnuncioRepository;
+import br.com.appcompregado.repository.AvisoRepository;
+import br.com.appcompregado.repository.LeadContatoRepository;
+import br.com.appcompregado.repository.LeadConversaRepository;
+import br.com.appcompregado.repository.MensagemSaidaRepository;
+import br.com.appcompregado.repository.RadarNovidadeRepository;
+import br.com.appcompregado.web.dto.AdminAnuncioCriarRequest;
 import br.com.appcompregado.web.dto.AdminAnuncioEditarRequest;
 import br.com.appcompregado.web.dto.AdminAnuncioResponse;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +27,112 @@ import org.springframework.web.server.ResponseStatusException;
 public class AdminAnuncioService {
 
     private final AnuncioRepository anuncios;
+    private final LeadContatoRepository leads;
+    private final LeadConversaRepository conversas;
+    private final MensagemSaidaRepository mensagens;
+    private final AvisoRepository avisos;
+    private final RadarNovidadeRepository novidades;
 
-    public AdminAnuncioService(AnuncioRepository anuncios) {
+    public AdminAnuncioService(
+            AnuncioRepository anuncios,
+            LeadContatoRepository leads,
+            LeadConversaRepository conversas,
+            MensagemSaidaRepository mensagens,
+            AvisoRepository avisos,
+            RadarNovidadeRepository novidades) {
         this.anuncios = anuncios;
+        this.leads = leads;
+        this.conversas = conversas;
+        this.mensagens = mensagens;
+        this.avisos = avisos;
+        this.novidades = novidades;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminAnuncioResponse> listarTodos(Usuario admin) {
+        exigirAdmin(admin);
+        return anuncios.findTodosComVendedor().stream().map(AdminAnuncioResponse::from).toList();
+    }
+
+    /**
+     * Cria o anúncio na conta do administrador, sem o limite gratuito nem a confirmação de WhatsApp
+     * exigidos na publicação do app. Com foto, já entra na vitrine; sem foto, fica pendente.
+     */
+    @Transactional
+    public AdminAnuncioResponse criar(Usuario admin, AdminAnuncioCriarRequest body) {
+        exigirAdmin(admin);
+        if (body == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Corpo obrigatório");
+        }
+        String titulo = textoObrigatorio(body.titulo(), "Informe o título");
+        if (titulo.length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Título muito longo");
+        }
+        String descricao = body.descricao() == null ? "" : body.descricao().trim();
+        if (descricao.length() > 4000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Descrição muito longa");
+        }
+        if (body.preco() == null || body.preco().compareTo(BigDecimal.ZERO) < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um preço válido");
+        }
+        if (body.categoriaAnimal() == null || body.aptidao() == null || body.raca() == null || body.tipoVenda() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe categoria, aptidão, raça e tipo de venda");
+        }
+        if (body.quantidade() != null && body.quantidade() < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantidade inválida");
+        }
+        String cidade = cidadeComUf(body.cidade());
+        String foto = fotoOuNulo(body.urlFoto());
+
+        Anuncio anuncio = new Anuncio();
+        anuncio.setTitulo(titulo);
+        anuncio.setDescricao(descricao);
+        anuncio.setPreco(body.preco());
+        anuncio.setCidade(cidade);
+        anuncio.setUf(ufDe(cidade));
+        anuncio.setQuantidade(body.quantidade());
+        anuncio.setCategoriaAnimal(body.categoriaAnimal());
+        anuncio.setAptidao(body.aptidao());
+        anuncio.setRaca(body.raca());
+        anuncio.setTipoVenda(body.tipoVenda());
+        anuncio.setStatus(AnuncioStatus.ATIVO);
+        anuncio.setAtivo(true);
+        anuncio.setVendedor(admin);
+        anuncio.setReivindicado(true);
+        anuncio.setStatusContato(StatusContato.REIVINDICADO);
+        if (foto == null) {
+            anuncio.setStatusProcessamento(StatusProcessamento.RASCUNHO_SEM_FOTO);
+            anuncio.setStatusPublicacao(StatusPublicacao.PENDENTE);
+        } else {
+            anuncio.setUrlFotoPrincipal(foto);
+            anuncio.getFotos().add(foto);
+            anuncio.setStatusProcessamento(StatusProcessamento.PUBLICADO);
+            anuncio.setStatusPublicacao(StatusPublicacao.APROVADO);
+        }
+        String whatsapp = whatsappOuNulo(body.whatsapp());
+        if (whatsapp != null) {
+            anuncio.setTelefoneVendedorOriginal(whatsapp);
+        }
+        return AdminAnuncioResponse.from(anuncios.save(anuncio));
+    }
+
+    @Transactional
+    public void excluir(Usuario admin, Long id) {
+        exigirAdmin(admin);
+        if (anuncios.findByIdWithVendedor(id).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Anúncio não encontrado");
+        }
+        avisos.deleteByAnuncioIdIn(List.of(id));
+        novidades.deleteByAnuncioIdIn(List.of(id));
+        leads.deleteByAnuncioId(id);
+        List<Long> conversaIds = conversas.idsPorAnuncio(List.of(id));
+        if (!conversaIds.isEmpty()) {
+            mensagens.deleteByLeadIdIn(conversaIds);
+            conversas.deleteByIdIn(conversaIds);
+        }
+        Anuncio anuncio = anuncios.findByIdWithVendedor(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Anúncio não encontrado"));
+        anuncios.delete(anuncio);
     }
 
     @Transactional(readOnly = true)
@@ -128,7 +240,70 @@ public class AdminAnuncioService {
         if (body.raca() != null) {
             anuncio.setRaca(body.raca());
         }
+        if (body.tipoVenda() != null) {
+            anuncio.setTipoVenda(body.tipoVenda());
+        }
         return AdminAnuncioResponse.from(anuncios.save(anuncio));
+    }
+
+    private static String textoObrigatorio(String valor, String mensagem) {
+        if (valor == null || valor.trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, mensagem);
+        }
+        return valor.trim();
+    }
+
+    /** "Cidade - UF" ou o fallback "Local a combinar". */
+    static String cidadeComUf(String cidade) {
+        String normal = normalizarCidadeAdmin(cidade);
+        if (CidadesGoias.SEM_CIDADE.equals(normal)) {
+            return normal;
+        }
+        if (ufDe(normal) == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Use o formato Cidade - UF, por exemplo Formosa - GO");
+        }
+        return normal;
+    }
+
+    static String ufDe(String cidade) {
+        if (cidade == null || CidadesGoias.SEM_CIDADE.equals(cidade)) {
+            return null;
+        }
+        int separador = cidade.lastIndexOf(" - ");
+        if (separador < 0 || separador + 5 != cidade.length()) {
+            return null;
+        }
+        String uf = cidade.substring(separador + 3);
+        if (uf.length() == 2 && uf.equals(uf.toUpperCase(Locale.ROOT)) && uf.chars().allMatch(Character::isLetter)) {
+            return uf;
+        }
+        return null;
+    }
+
+    static String fotoOuNulo(String url) {
+        if (url == null || url.isBlank()) {
+            return null;
+        }
+        String limpa = url.trim();
+        if (limpa.length() > 500) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Link da foto muito longo");
+        }
+        if (!(limpa.startsWith("https://") || limpa.startsWith("http://") || limpa.startsWith("/uploads/"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um link de foto http(s)");
+        }
+        return limpa;
+    }
+
+    static String whatsappOuNulo(String whatsapp) {
+        if (whatsapp == null || whatsapp.isBlank()) {
+            return null;
+        }
+        String numero = PhoneUtils.normalizar(whatsapp);
+        if (!PhoneUtils.celularBrasileiro(numero)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe um WhatsApp com DDD");
+        }
+        return numero;
     }
 
     static String normalizarCidadeAdmin(String cidade) {
