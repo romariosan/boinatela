@@ -6,6 +6,8 @@ import {
   formatarPreco,
   precoComplementar,
   resumoLote,
+  rotuloPublicacao,
+  urlCapa,
 } from '../../models/anuncio';
 
 @Component({
@@ -23,9 +25,26 @@ export class AnuncioCardComponent {
 
   usarPlaceholder(event: Event): void {
     const img = event.target as HTMLImageElement;
+    const original = this.fotoOriginal;
+    if (original && img.src.includes('/uploads/capa/') && !img.src.endsWith(FOTO_PLACEHOLDER_GADO)) {
+      img.src = original;
+      return;
+    }
     if (!img.src.endsWith(FOTO_PLACEHOLDER_GADO)) {
       img.src = FOTO_PLACEHOLDER_GADO;
     }
+  }
+
+  get fotoCapa(): string {
+    return urlCapa(this.fotoOriginal) || this.fotoPlaceholder;
+  }
+
+  get publicado(): string | null {
+    return rotuloPublicacao(this.anuncio.dataCriacao);
+  }
+
+  private get fotoOriginal(): string | null {
+    return this.anuncio.fotos?.[0] || this.anuncio.urlFotoPrincipal || null;
   }
 
   get precoLabel(): string {
@@ -46,6 +65,7 @@ export class AnuncioCardComponent {
       this.precoLabel,
       `${ROTULOS[this.anuncio.categoriaAnimal]} ${ROTULOS[this.anuncio.raca]}`,
       this.lote,
+      this.publicado,
       this.anuncio.cidade,
       this.anuncio.titulo,
       this.coletadoDeGrupo ? 'coletado de um grupo, vendedor ainda não confirmou' : null,

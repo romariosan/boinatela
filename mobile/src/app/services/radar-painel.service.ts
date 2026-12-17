@@ -97,6 +97,9 @@ export class RadarPainelService {
       void this.sincronizarVigia();
       return;
     }
+    if (this.router.url.toLowerCase().includes('/ranger')) {
+      return;
+    }
     void this.registrarDispositivo();
     void this.garantirCanal();
     if (!this.vigiaNativa) {

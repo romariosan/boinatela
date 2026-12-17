@@ -11,6 +11,7 @@ import {
   FOTO_PLACEHOLDER_GADO,
   formatarPreco,
   resumoLote,
+  urlCapa,
 } from '../models/anuncio';
 import { AnuncioService } from '../services/anuncio.service';
 import { pedidoNaoSaiu, registrarFalhaHttp, sessaoInvalida } from '../services/conexao.service';
@@ -116,7 +117,7 @@ export class Tab3Page implements OnInit {
       const logado = await this.sessao.exigirLogin();
       await this.router.navigate(['/tabs/tab3'], { queryParams: {}, replaceUrl: true });
       if (!logado) {
-        await this.avisar('Entre com a conta admin para abrir a moderação.', 'warning');
+        await this.avisar('Entre com a conta admin para abrir o painel.', 'warning');
         return;
       }
       if (!this.auth.snapshot?.admin) {
@@ -281,8 +282,17 @@ export class Tab3Page implements OnInit {
     return numero;
   }
 
-  usarPlaceholder(event: Event): void {
+  capa(anuncio: Anuncio): string {
+    return urlCapa(anuncio.fotos?.[0] || anuncio.urlFotoPrincipal) || this.fotoPlaceholder;
+  }
+
+  usarPlaceholder(event: Event, anuncio?: Anuncio): void {
     const img = event.target as HTMLImageElement;
+    const original = anuncio?.fotos?.[0] || anuncio?.urlFotoPrincipal;
+    if (original && img.src.includes('/uploads/capa/')) {
+      img.src = original;
+      return;
+    }
     if (!img.src.endsWith(FOTO_PLACEHOLDER_GADO)) {
       img.src = FOTO_PLACEHOLDER_GADO;
     }

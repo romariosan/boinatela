@@ -2,7 +2,7 @@
   <div class="midia">
     <img
       class="foto"
-      [src]="anuncio.fotos[0] || fotoPlaceholder"
+      [src]="fotoCapa"
       alt=""
       loading="lazy"
       (error)="usarPlaceholder($event)"
@@ -25,6 +25,10 @@
     <p class="lote" *ngIf="lote">
       <ion-icon name="layers-outline" aria-hidden="true"></ion-icon>
       {{ lote }}
+    </p>
+    <p class="quando" *ngIf="publicado">
+      <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+      {{ publicado }}
     </p>
     <p class="cidade">
       <ion-icon name="location-outline" aria-hidden="true"></ion-icon>

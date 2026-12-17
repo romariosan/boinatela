@@ -2,20 +2,34 @@
   class="sino"
   [class.tem-novidade]="naoLidos > 0"
   fill="solid"
-  (click)="abrir()"
+  (click)="abrir($event)"
   aria-label="Avisos do radar"
 >
   <ion-icon slot="icon-only" [name]="naoLidos ? 'notifications' : 'notifications-outline'"></ion-icon>
   <span class="selo" *ngIf="naoLidos">{{ naoLidos > 9 ? '9+' : naoLidos }}</span>
 </ion-button>
 
-<ion-modal [isOpen]="aberto" [breakpoints]="[0, 0.55, 0.9]" [initialBreakpoint]="0.55" (didDismiss)="aberto = false">
+<ion-modal
+  #painelAvisos
+  [isOpen]="aberto"
+  [breakpoints]="[0, 0.55, 0.9]"
+  [initialBreakpoint]="0.55"
+  (didDismiss)="aoDispensar()"
+  (didPresent)="aoApresentar()"
+>
   <ng-template>
     <ion-header>
       <ion-toolbar color="primary">
         <ion-title>Avisos</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="fechar()">Fechar</ion-button>
+          <button
+            type="button"
+            class="fechar-painel"
+            (pointerdown)="$event.stopPropagation()"
+            (click)="fechar($event)"
+          >
+            Fechar
+          </button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -45,18 +59,18 @@
             <span>{{ item.detalhe }}</span>
           </span>
         </button>
+        <h2 class="secao">Meus radares</h2>
+        <p class="vazio radares-vazio" *ngIf="!radares.length">Nenhum radar nesta conta.</p>
+        <div class="item radar-salvo" *ngFor="let radar of radares">
+          <strong class="titulo">{{ rotuloRadar(radar) }}</strong>
+          <p>{{ detalheRadar(radar) }}</p>
+        </div>
         <ion-button expand="block" fill="clear" class="link-radares" (click)="meusRadares()">
-          Meus radares
+          Gerenciar na busca
         </ion-button>
       </ng-container>
       <ng-template #visitante>
-        <p class="vazio">Entre na conta para ver os lotes que os seus radares acharem.</p>
-        <button type="button" class="item lembrete" *ngFor="let item of lembretes" (click)="abrirLembrete(item)">
-          <span class="texto">
-            <strong class="titulo">{{ item.titulo }}</strong>
-            <span>{{ item.detalhe }}</span>
-          </span>
-        </button>
+        <p class="vazio">Entre na conta para ver os seus radares e os lotes que eles acharem.</p>
         <ion-button expand="block" class="link-radares" (click)="entrar()">Entrar</ion-button>
       </ng-template>
     </ion-content>

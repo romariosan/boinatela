@@ -125,7 +125,7 @@
       >
         <button type="button" class="resumo" (click)="verAnuncio(anuncio.id)" [attr.aria-label]="'Abrir ' + anuncio.titulo">
           <span class="foto">
-            <img [src]="anuncio.fotos[0] || fotoPlaceholder" alt="" (error)="usarPlaceholder($event)" />
+            <img [src]="capa(anuncio)" alt="" (error)="usarPlaceholder($event, anuncio)" />
           </span>
           <span class="info">
             <span
@@ -195,8 +195,8 @@
         <ion-item button detail="true" lines="none" (click)="abrirAdmin()">
           <ion-icon slot="start" name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
           <ion-label>
-            <span class="rotulo-opcao">Moderação e prospecção</span>
-            <span class="dica-opcao">Aprovar lotes do Radar e abordar vendedores.</span>
+            <span class="rotulo-opcao">Painel administrativo</span>
+            <span class="dica-opcao">Anúncios do site e acessos.</span>
           </ion-label>
         </ion-item>
       </ion-list>

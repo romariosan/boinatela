@@ -57,9 +57,15 @@
       <swiper-container *ngIf="anuncio.fotos.length > 1; else fotoUnica" #carrossel init="false" class="galeria">
         <swiper-slide *ngFor="let foto of anuncio.fotos; let i = index">
           <img
-            class="foto"
+            class="foto foto-ampliavel"
             [src]="foto"
+            role="button"
+            tabindex="0"
+            [attr.aria-label]="'Ampliar foto ' + (i + 1) + ' de ' + anuncio.fotos.length"
             [alt]="anuncio.titulo + ' — foto ' + (i + 1) + ' de ' + anuncio.fotos.length"
+            (click)="abrirFoto(i)"
+            (keydown.enter)="abrirFoto(i)"
+            (keydown.space)="$event.preventDefault(); abrirFoto(i)"
             (error)="usarPlaceholder($event)"
           />
         </swiper-slide>
@@ -67,9 +73,15 @@
 
       <ng-template #fotoUnica>
         <img
-          class="foto"
+          class="foto foto-ampliavel"
           [src]="anuncio.fotos[0] || fotoPlaceholder"
+          role="button"
+          tabindex="0"
+          aria-label="Ampliar foto"
           [alt]="anuncio.titulo"
+          (click)="abrirFoto(0)"
+          (keydown.enter)="abrirFoto(0)"
+          (keydown.space)="$event.preventDefault(); abrirFoto(0)"
           (error)="usarPlaceholder($event)"
         />
       </ng-template>
@@ -143,7 +155,7 @@
     <div class="rodape">
       <div class="rodape-preco">
         <strong>{{ precoLabel(anuncio) }}</strong>
-        <span>{{ unidade(anuncio) }} · {{ anuncio.cidade }}</span>
+        <span>{{ anuncio.cidade }}</span>
       </div>
       <ng-container *ngIf="souDono; else acaoComprador">
         <div class="rodape-dono">
@@ -282,4 +294,47 @@
     </ion-content>
   </ng-template>
 </ion-modal>
+
+<div
+  #visor
+  class="visor"
+  *ngIf="fotoAmpliada && anuncio"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Foto ampliada"
+  (click)="fecharFoto()"
+  (pointerdown)="comecarArraste($event)"
+  (pointerup)="soltarArraste($event)"
+  (pointercancel)="cancelarArraste()"
+>
+  <button type="button" class="visor-fechar" (click)="fecharFoto($event)" aria-label="Fechar foto">
+    <ion-icon name="close" aria-hidden="true"></ion-icon>
+  </button>
+  <button
+    type="button"
+    class="visor-nav anterior"
+    *ngIf="temMaisFotos"
+    (click)="moverFoto(-1, $event)"
+    aria-label="Foto anterior"
+  >
+    <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
+  </button>
+  <img
+    class="visor-img"
+    [src]="fotoAmpliadaAtual"
+    [alt]="(anuncio.titulo || 'Anúncio') + ' — foto ' + (indiceFoto + 1)"
+    (click)="$event.stopPropagation()"
+    (error)="usarPlaceholder($event)"
+  />
+  <button
+    type="button"
+    class="visor-nav proxima"
+    *ngIf="temMaisFotos"
+    (click)="moverFoto(1, $event)"
+    aria-label="Próxima foto"
+  >
+    <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+  </button>
+  <span class="visor-contador" *ngIf="temMaisFotos">{{ indiceFoto + 1 }} / {{ anuncio.fotos.length }}</span>
+</div>
 

@@ -4,8 +4,8 @@
 
 export const environment = {
   production: false,
-  // Testes locais apontam para a API pública. O build de produção usa o mesmo host.
-  apiUrl: 'https://api-compregado.romaapp.cloud',
+  // API local deste teste. O build de produção continua em environment.prod.ts (api-compregado.romaapp.cloud).
+  apiUrl: 'http://localhost:8080',
   /** Número do bot que recebe o código de verificação (DDI + DDD + número). */
   whatsappVerificacao: '5561994044146',
   /** Simulador local só existe com a API na máquina. Nos testes contra a VPS o botão abre o wa.me. */

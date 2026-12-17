@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, LoadingController, ToastController } from '@ionic/angular/lazy';
 import { Subscription } from 'rxjs';
-import { Anuncio, CategoriaAnimal, CategoriaEstoque, RACAS, Raca, ROTULOS } from '../models/anuncio';
+import { Anuncio, CATEGORIAS_ANIMAL, CategoriaAnimal, CategoriaEstoque, RACAS, Raca, ROTULOS } from '../models/anuncio';
 import { RadarAlerta } from '../models/radar';
 import { UFS, formatarCidade, separarCidade } from '../models/localidade';
 import { AnuncioService, erroIndicaAlertaSalvo } from '../services/anuncio.service';
@@ -22,6 +22,7 @@ import { SeletorCidadeService } from '../shared/seletor-cidade/seletor-cidade.se
   standalone: false,
 })
 export class Tab2Page implements OnInit, OnDestroy {
+  @ViewChild('campoBusca') campoBusca?: { value?: string | null };
   termo = '';
   categoria: CategoriaAnimal | '' = '';
   uf = '';
@@ -84,6 +85,19 @@ export class Tab2Page implements OnInit, OnDestroy {
     }
     void this.carregarFiltros();
     void this.buscar();
+  }
+
+  /** A próxima abertura começa sem texto, UF, cidade nem animal. O atalho da vitrine entra depois, só com a categoria. */
+  ionViewWillLeave(): void {
+    this.termo = '';
+    this.categoria = '';
+    this.uf = '';
+    this.cidade = '';
+    this.anuncios = [];
+    this.buscou = false;
+    if (this.campoBusca) {
+      this.campoBusca.value = '';
+    }
   }
 
   get temFiltros(): boolean {
@@ -374,7 +388,11 @@ export class Tab2Page implements OnInit, OnDestroy {
         this.anunciosApi.cidades(),
       ]);
       this.atualizar(() => {
-        this.categorias = categorias;
+        const contagem = new Map(categorias.map(item => [item.categoria, item.count]));
+        this.categorias = CATEGORIAS_ANIMAL.map(categoria => ({
+          categoria,
+          count: contagem.get(categoria) ?? 0,
+        }));
         this.cidades = cidades;
       });
     } catch {
@@ -401,7 +419,7 @@ export class Tab2Page implements OnInit, OnDestroy {
         this.carregando = false;
         this.buscou = true;
       });
-      if (!anuncios.length) {
+      if (!anuncios.length && this.auth.logado) {
         this.lembretes.registrar(this.pedidoDoRadar());
       }
     } catch {

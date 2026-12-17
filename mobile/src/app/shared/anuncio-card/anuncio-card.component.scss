@@ -24,9 +24,9 @@
   width: 100%;
   height: auto;
   aspect-ratio: var(--foto-proporcao, 4 / 3);
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
-  background: var(--ion-color-step-100, var(--ion-background-color-step-100));
+  background: #121212;
 }
 
 /* Selos sólidos sobre a foto: legíveis em qualquer imagem, sem depender do contraste dela. */
@@ -113,6 +113,7 @@ ion-card-content {
 }
 
 .lote,
+.quando,
 .cidade {
   display: flex;
   align-items: center;

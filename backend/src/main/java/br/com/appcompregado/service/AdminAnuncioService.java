@@ -21,6 +21,9 @@ import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -32,6 +35,7 @@ public class AdminAnuncioService {
     private final MensagemSaidaRepository mensagens;
     private final AvisoRepository avisos;
     private final RadarNovidadeRepository novidades;
+    private final ArmazenamentoLocalService armazenamento;
 
     public AdminAnuncioService(
             AnuncioRepository anuncios,
@@ -39,13 +43,15 @@ public class AdminAnuncioService {
             LeadConversaRepository conversas,
             MensagemSaidaRepository mensagens,
             AvisoRepository avisos,
-            RadarNovidadeRepository novidades) {
+            RadarNovidadeRepository novidades,
+            ArmazenamentoLocalService armazenamento) {
         this.anuncios = anuncios;
         this.leads = leads;
         this.conversas = conversas;
         this.mensagens = mensagens;
         this.avisos = avisos;
         this.novidades = novidades;
+        this.armazenamento = armazenamento;
     }
 
     @Transactional(readOnly = true)
@@ -60,6 +66,15 @@ public class AdminAnuncioService {
      */
     @Transactional
     public AdminAnuncioResponse criar(Usuario admin, AdminAnuncioCriarRequest body) {
+        return criar(admin, body, List.of());
+    }
+
+    /**
+     * Com arquivo, a foto vai para o mesmo armazenamento de {@code anuncio_foto} da publicação do app.
+     * Sem arquivo, continua valendo {@code urlFoto}.
+     */
+    @Transactional
+    public AdminAnuncioResponse criar(Usuario admin, AdminAnuncioCriarRequest body, List<MultipartFile> imagens) {
         exigirAdmin(admin);
         if (body == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Corpo obrigatório");
@@ -82,7 +97,7 @@ public class AdminAnuncioService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantidade inválida");
         }
         String cidade = cidadeComUf(body.cidade());
-        String foto = fotoOuNulo(body.urlFoto());
+        String foto = fotoDoPedido(body.urlFoto(), imagens);
 
         Anuncio anuncio = new Anuncio();
         anuncio.setTitulo(titulo);
@@ -279,6 +294,38 @@ public class AdminAnuncioService {
             return uf;
         }
         return null;
+    }
+
+    /** Arquivo tem prioridade sobre o link. Os dois vazios deixam o anúncio sem foto. */
+    private String fotoDoPedido(String urlFoto, List<MultipartFile> imagens) {
+        List<MultipartFile> arquivos = imagens == null
+                ? List.of()
+                : imagens.stream().filter(imagem -> imagem != null && !imagem.isEmpty()).toList();
+        if (arquivos.size() > 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Envie no máximo 1 foto por anúncio.");
+        }
+        if (arquivos.isEmpty()) {
+            return fotoOuNulo(urlFoto);
+        }
+        MultipartFile arquivo = arquivos.get(0);
+        armazenamento.validar(arquivo);
+        String salva = armazenamento.salvar(arquivo);
+        apagarFotoSeFalhar(salva);
+        return salva;
+    }
+
+    private void apagarFotoSeFalhar(String url) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != TransactionSynchronization.STATUS_COMMITTED) {
+                    armazenamento.remover(url);
+                }
+            }
+        });
     }
 
     static String fotoOuNulo(String url) {

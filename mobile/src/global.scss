@@ -56,10 +56,8 @@ ion-button[size="small"] {
   font-size: 0.9rem;
 }
 
-/* Proporção da foto do lote. Celular baixo (SE, muitos Android 16:9) usa uma faixa
-   mais larga para o título não sumir atrás do botão. Celular alto e estreito
-   (a maioria dos aparelhos novos) sobe a foto para ocupar a tela, senão o animal
-   fica pequeno e a imagem parece sem nitidez. */
+/* Altura do quadro da foto no card. O animal inteiro cabe dentro (object-fit: contain);
+   a faixa não corta o corpo. Celular baixo usa um quadro mais largo; celular alto, mais alto. */
 :root {
   --foto-proporcao: 4 / 3;
 }
@@ -155,8 +153,13 @@ ion-action-sheet .action-sheet-group-cancel .action-sheet-button-inner {
   justify-content: center;
 }
 
-/* A opção atual abre focada; sem o --button-color-focused, o estilo de foco cobre o de selecionada. */
-ion-action-sheet {
+/* Opção não escolhida: o padrão iOS usa o verde da marca (#1c3829) e some no fundo escuro.
+   O texto fica claro; a opção atual continua no verde de destaque, inclusive quando abre focada. */
+:root:not(.modo-sol) ion-action-sheet {
+  --button-color: #e0e0e0;
+  --button-color-hover: #ffffff;
+  --button-color-activated: #ffffff;
+  --button-color-focused: var(--ion-color-success);
   --button-color-selected: var(--ion-color-success);
 }
 

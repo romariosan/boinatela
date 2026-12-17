@@ -48,8 +48,10 @@ form {
 .miniatura img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
   border-radius: 12px;
+  background: #121212;
 }
 
 .adicionar-foto {
@@ -133,25 +135,29 @@ form {
   }
 }
 
-/* Todas as opções numa linha, mesma largura: escolha comparável de relance (no máximo 4 por grupo).
-   No celular estreito, duas por linha: "Bezerro" e "Garrote" não quebram no meio da palavra. */
+/* Cada chip é a palavra inteira e passa para a linha seguinte inteiro.
+   Uma coluna minmax(0, 1fr) por opção espremia "Novilha" letra por letra no desktop.
+   No celular estreito, a grade 2×4 continua. */
 .opcoes {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 @media (max-width: 420px) {
   .opcoes {
-    grid-auto-flow: row;
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .opcao {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
   min-height: 48px;
-  padding: 4px 6px;
+  padding: 4px 14px;
   border: 1.5px solid var(--ion-color-step-300, #4d4d4d);
   border-radius: 12px;
   font-size: 0.95rem;

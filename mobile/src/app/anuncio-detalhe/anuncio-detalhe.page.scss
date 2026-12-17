@@ -2,16 +2,110 @@
   display: block;
   width: 100%;
   max-width: 640px;
+  height: auto;
+  max-height: 85vh;
   margin: 0 auto;
-  aspect-ratio: var(--foto-proporcao, 4 / 3);
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
+  background: #121212;
+}
+
+.foto-ampliavel {
+  cursor: zoom-in;
+}
+
+/* Cobre a viewport inteira, inclusive a barra Vitrine/Buscar/Conta.
+   O nó é movido para o body ao abrir: ion-tabs tem contain:layout e prendia o fixed acima da barra. */
+.visor {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  touch-action: none;
+}
+
+.visor-img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center;
+  background: #000;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.visor-fechar,
+.visor-nav {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+
+.visor-fechar {
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+}
+
+.visor-nav {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.visor-nav.anterior {
+  left: max(8px, env(safe-area-inset-left));
+}
+
+.visor-nav.proxima {
+  right: max(8px, env(safe-area-inset-right));
+}
+
+.visor-fechar ion-icon,
+.visor-nav ion-icon {
+  font-size: 28px;
+  color: #fff;
+}
+
+.visor-contador {
+  position: absolute;
+  z-index: 2;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-weight: 700;
 }
 
 .galeria {
   display: block;
   max-width: 640px;
   margin: 0 auto;
+  background: #121212;
+
+  swiper-slide {
+    background: #121212;
+  }
   --swiper-pagination-color: var(--ion-color-success);
   --swiper-pagination-bullet-inactive-color: #ffffff;
   --swiper-pagination-bullet-inactive-opacity: 0.6;

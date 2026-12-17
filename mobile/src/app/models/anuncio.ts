@@ -1,4 +1,13 @@
-export const CATEGORIAS_ANIMAL = ['BEZERRO', 'GARROTE', 'VACA', 'TOURO'] as const;
+export const CATEGORIAS_ANIMAL = [
+  'BEZERRO',
+  'GARROTE',
+  'VACA',
+  'TOURO',
+  'NOVILHA',
+  'VITELO',
+  'BOI',
+  'OUTROS',
+] as const;
 export const APTIDOES = ['CORTE', 'LEITE', 'REPRODUCAO'] as const;
 export const RACAS = [
   'NELORE',
@@ -30,6 +39,10 @@ export const ROTULOS: Record<CategoriaAnimal | Aptidao | Raca | TipoVenda, strin
   GARROTE: 'Garrote',
   VACA: 'Vaca',
   TOURO: 'Touro',
+  NOVILHA: 'Novilha',
+  VITELO: 'Vitelo',
+  BOI: 'Boi',
+  OUTROS: 'Outros',
   CORTE: 'Corte',
   LEITE: 'Leite',
   REPRODUCAO: 'Reprodução',
@@ -76,10 +89,12 @@ export function unidadePreco(tipoVenda: TipoVenda): string {
 export function formatarPreco(
   anuncio: Pick<Anuncio, 'preco' | 'tipoVenda'> & { precoFormatado?: string }
 ): string {
+  const unidade = unidadePreco(anuncio.tipoVenda);
   if (!anuncio.preco) {
-    return anuncio.precoFormatado || 'Preço a Combinar';
+    const base = anuncio.precoFormatado || 'Preço a combinar';
+    return `${base} ${unidade}`;
   }
-  return `${formatarMoeda(anuncio.preco)} ${unidadePreco(anuncio.tipoVenda)}`;
+  return `${formatarMoeda(anuncio.preco)} ${unidade}`;
 }
 
 export const ROTULO_PRECO: Record<TipoVenda, string> = {
@@ -125,9 +140,50 @@ export function resumoLote(anuncio: Pick<Anuncio, 'quantidade' | 'pesoMedioKg'>)
     partes.push(anuncio.quantidade === 1 ? '1 cabeça' : `${anuncio.quantidade} cabeças`);
   }
   if (anuncio.pesoMedioKg) {
-    partes.push(`~${anuncio.pesoMedioKg} kg`);
+    partes.push(`peso médio ${anuncio.pesoMedioKg} kg`);
   }
   return partes.length ? partes.join(' · ') : null;
+}
+
+/** Frase curta da data do anúncio. Nula quando o lote é anterior à coluna. */
+export function rotuloPublicacao(iso: string | null | undefined): string | null {
+  if (!iso) {
+    return null;
+  }
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) {
+    return null;
+  }
+  const inicio = (dia: Date) => new Date(dia.getFullYear(), dia.getMonth(), dia.getDate()).getTime();
+  const dias = Math.round((inicio(new Date()) - inicio(data)) / 86_400_000);
+  if (dias <= 0) {
+    return 'Publicado hoje';
+  }
+  if (dias === 1) {
+    return 'Publicado ontem';
+  }
+  if (dias < 7) {
+    return `Publicado há ${dias} dias`;
+  }
+  const quando = data.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+  return `Publicado em ${quando}`;
+}
+
+/** Capa leve da vitrine. O detalhe continua com a URL original. */
+export function urlCapa(url: string | null | undefined): string | null {
+  if (!url) {
+    return null;
+  }
+  const marca = '/uploads/';
+  const indice = url.indexOf(marca);
+  if (indice < 0) {
+    return url;
+  }
+  const nome = url.slice(indice + marca.length);
+  if (!nome || nome.startsWith('capa/')) {
+    return url;
+  }
+  return `${url.slice(0, indice)}/uploads/capa/${nome}`;
 }
 
 export interface Anuncio {
@@ -162,6 +218,8 @@ export interface Anuncio {
   uf?: string | null;
   urlFotoPrincipal?: string | null;
   statusProcessamento?: 'PUBLICADO' | 'RASCUNHO_SEM_FOTO';
+  /** ISO local da publicação. Ausente nos anúncios anteriores à coluna. */
+  dataCriacao?: string | null;
 }
 
 export interface NovoAnuncio {

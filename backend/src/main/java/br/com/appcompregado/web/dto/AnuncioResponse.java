@@ -9,6 +9,7 @@ import br.com.appcompregado.domain.enums.StatusProcessamento;
 import br.com.appcompregado.domain.enums.TipoVenda;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 
@@ -35,7 +36,8 @@ public record AnuncioResponse(
         String cidadeFormatada,
         String uf,
         String urlFotoPrincipal,
-        StatusProcessamento statusProcessamento) {
+        StatusProcessamento statusProcessamento,
+        LocalDateTime dataCriacao) {
 
     public static AnuncioResponse from(Anuncio anuncio) {
         return new AnuncioResponse(
@@ -61,7 +63,8 @@ public record AnuncioResponse(
                 formatarCidade(anuncio),
                 anuncio.getUf(),
                 anuncio.getUrlFotoPrincipal(),
-                anuncio.getStatusProcessamento());
+                anuncio.getStatusProcessamento(),
+                anuncio.getDataCriacao());
     }
 
     public static String formatarPreco(BigDecimal preco) {

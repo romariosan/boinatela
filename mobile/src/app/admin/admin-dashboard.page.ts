@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, NgZone, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular/lazy';
 import {
@@ -8,17 +8,16 @@ import {
   AdminAnuncioEditar,
   AdminAnuncioService,
 } from '../services/admin-anuncio.service';
+import { AnalyticsDashboard, AnalyticsService, PeriodoAnalytics } from '../services/analytics.service';
 import { environment } from '../../environments/environment';
+import { APTIDOES, CATEGORIAS_ANIMAL, RACAS, ROTULOS } from '../models/anuncio';
 import { AuthService } from '../services/auth.service';
 import { registrarFalhaHttp } from '../services/conexao.service';
+import { comprimirImagem } from '../shared/comprimir-imagem';
 
-type Aba = 'anuncios' | 'moderacao' | 'prospeccao';
+const TAMANHO_MAXIMO_FOTO = 10 * 1024 * 1024;
 
-interface EtapaFunil {
-  id: 'CAPTADO' | 'PROCESSADO' | 'AGUARDANDO_REIVINDICACAO' | 'PUBLICADO';
-  curto: string;
-  rotulo: string;
-}
+type Aba = 'anuncios' | 'acessos';
 
 interface FormEdicao {
   id: number;
@@ -43,93 +42,36 @@ interface FormEdicao {
 })
 export class AdminDashboardPage implements OnInit {
   aba: Aba = 'anuncios';
+  periodo: PeriodoAnalytics = 'DAILY';
+  painel: AnalyticsDashboard | null = null;
   carregando = false;
   busca = '';
   todos: AdminAnuncio[] = [];
-  pendentes: AdminAnuncio[] = [];
-  prospeccao: AdminAnuncio[] = [];
-  usandoAmostra = false;
   editando = false;
   salvandoEdicao = false;
+  preparandoFoto = false;
+  fotoArquivo: File | null = null;
+  fotoPreview: string | null = null;
   form: FormEdicao | null = null;
 
-  readonly categorias = ['BEZERRO', 'GARROTE', 'VACA', 'TOURO'];
-  readonly aptidoes = ['CORTE', 'LEITE', 'REPRODUCAO'];
+  readonly categorias = CATEGORIAS_ANIMAL;
+  readonly rotulos = ROTULOS;
+  readonly aptidoes = APTIDOES;
   readonly tiposVenda = [
     { id: 'CABECA', rotulo: 'Por cabeça' },
     { id: 'KG', rotulo: 'Por kg' },
     { id: 'LOTE', rotulo: 'Lote fechado' },
   ];
-  readonly racas = [
-    'NELORE', 'ANGUS', 'GIROLANDO', 'BRAHMAN', 'SENEPOL', 'BRANGUS',
-    'GUZERA', 'TABAPUA', 'GIR', 'HOLANDES', 'CARACU', 'CANCHIM', 'MISTO', 'OUTRA',
-  ];
-
-  readonly etapasFunil: EtapaFunil[] = [
-    { id: 'CAPTADO', curto: 'Cap', rotulo: 'Captado' },
-    { id: 'PROCESSADO', curto: 'Proc', rotulo: 'Processado' },
-    { id: 'AGUARDANDO_REIVINDICACAO', curto: 'Aguard', rotulo: 'Aguard. reivindicação' },
-    { id: 'PUBLICADO', curto: 'Pub', rotulo: 'Publicado' },
-  ];
+  readonly racas = RACAS;
 
   /** Índice da foto em destaque por id do anúncio (galeria do card). */
   private readonly fotoIndice: Record<number, number> = {};
-
-  /** Amostra só quando a fila real está vazia — cidades dos cenários de QA. */
-  private readonly amostraModeracao: AdminAnuncio[] = [
-    {
-      id: -1,
-      titulo: 'Bezerro em Planaltina',
-      precoFormatado: 'R$ 5.000',
-      cidade: 'Planaltina - DF',
-      urlFotoPrincipal: 'assets/icon/favicon.png',
-      statusPublicacao: 'PENDENTE',
-      statusContato: 'NAO_CONTATADO',
-      statusProcessamento: 'PUBLICADO',
-      mensagemWhatsapp: '',
-    },
-    {
-      id: -2,
-      titulo: '10 vacas — Cabeceiras',
-      precoFormatado: 'R$ 12.000',
-      cidade: 'Cabeceiras - GO',
-      urlFotoPrincipal: 'assets/icon/favicon.png',
-      statusPublicacao: 'PENDENTE',
-      statusContato: 'NAO_CONTATADO',
-      statusProcessamento: 'PUBLICADO',
-      mensagemWhatsapp: '',
-    },
-    {
-      id: -3,
-      titulo: 'Lote de nelore',
-      precoFormatado: 'Preço a Combinar',
-      cidade: 'Local a combinar',
-      urlFotoPrincipal: 'assets/icon/favicon.png',
-      statusPublicacao: 'PENDENTE',
-      statusContato: 'NAO_CONTATADO',
-      statusProcessamento: 'PUBLICADO',
-      mensagemWhatsapp: '',
-    },
-  ];
-
-  private readonly amostraProspeccao: AdminAnuncio[] = [
-    {
-      id: -4,
-      titulo: 'Vacas aprovadas — Guará',
-      precoFormatado: 'R$ 8.000',
-      cidade: 'Guará - DF',
-      urlFotoPrincipal: 'assets/icon/favicon.png',
-      telefoneVendedor: '61999990001',
-      vendedorNome: 'Produtor demo',
-      statusPublicacao: 'APROVADO',
-      statusContato: 'NAO_CONTATADO',
-      statusProcessamento: 'PUBLICADO',
-      mensagemWhatsapp: 'Olá! Aqui é da equipe do CompreGado.',
-    },
-  ];
+  /** Invalida uma compressão que ainda estava rodando quando a foto foi trocada ou o painel fechou. */
+  private fotoGeracao = 0;
 
   constructor(
     private readonly admin: AdminAnuncioService,
+    private readonly analytics: AnalyticsService,
     private readonly auth: AuthService,
     private readonly toast: ToastController,
     private readonly alert: AlertController,
@@ -159,16 +101,15 @@ export class AdminDashboardPage implements OnInit {
     });
   }
 
-  get listaModeracao(): AdminAnuncio[] {
-    return this.pendentes.length ? this.pendentes : this.usandoAmostra ? this.amostraModeracao : [];
-  }
-
-  get listaProspeccao(): AdminAnuncio[] {
-    return this.prospeccao.length ? this.prospeccao : this.usandoAmostra ? this.amostraProspeccao : [];
-  }
-
   ngOnInit(): void {
     void this.carregar();
+  }
+
+  @HostListener('document:keydown.escape')
+  fecharComEscape(): void {
+    if (this.editando && !this.salvandoEdicao) {
+      this.fecharEdicao();
+    }
   }
 
   async atualizarPuxando(ev: CustomEvent): Promise<void> {
@@ -187,30 +128,23 @@ export class AdminDashboardPage implements OnInit {
   async carregar(): Promise<void> {
     this.atualizar(() => {
       this.carregando = true;
-      this.usandoAmostra = false;
     });
     try {
-      if (this.aba === 'anuncios') {
+      if (this.aba === 'acessos') {
+        const painel = await this.analytics.painel(this.periodo);
+        this.atualizar(() => {
+          this.painel = painel;
+        });
+        this.rolarGraficoAteOPico();
+      } else {
         const todos = await this.admin.listarTodos();
         this.atualizar(() => {
           this.todos = todos;
         });
-      } else if (this.aba === 'moderacao') {
-        const pendentes = await this.admin.listarPendentes();
-        this.atualizar(() => {
-          this.pendentes = pendentes;
-          this.usandoAmostra = pendentes.length === 0;
-        });
-      } else {
-        const prospeccao = await this.admin.listarProspeccao();
-        this.atualizar(() => {
-          this.prospeccao = prospeccao;
-          this.usandoAmostra = prospeccao.length === 0;
-        });
       }
     } catch (erro) {
       registrarFalhaHttp('admin-carregar', erro);
-      await this.avisar(this.mensagemErro(erro, 'Não foi possível carregar a fila.'));
+      await this.avisar(this.mensagemErro(erro, 'Não foi possível carregar.'));
       if (erro instanceof HttpErrorResponse && (erro.status === 401 || erro.status === 400)) {
         if (!this.auth.snapshot?.admin) {
           void this.router.navigateByUrl('/ranger');
@@ -223,57 +157,64 @@ export class AdminDashboardPage implements OnInit {
     }
   }
 
-  /** CAPTADO → PROCESSADO → AGUARDANDO_REIVINDICACAO → PUBLICADO */
-  etapaFunil(item: AdminAnuncio): EtapaFunil['id'] {
-    if (item.statusPublicacao === 'APROVADO' && this.aptoVitrine(item)) {
-      return item.statusContato === 'NAO_CONTATADO' ? 'AGUARDANDO_REIVINDICACAO' : 'PUBLICADO';
+  async trocarPeriodo(ev: CustomEvent): Promise<void> {
+    const valor = (ev.detail as { value?: PeriodoAnalytics }).value;
+    if (!valor || valor === this.periodo) {
+      return;
     }
-    if (item.statusPublicacao === 'APROVADO') {
-      return 'PROCESSADO';
-    }
-    if (item.statusProcessamento === 'PUBLICADO' || (item.urlFotoPrincipal && item.precoFormatado)) {
-      return 'PROCESSADO';
-    }
-    return 'CAPTADO';
+    this.periodo = valor;
+    await this.carregar();
   }
 
-  /** Foto obrigatória. Cidade legada SEM_CIDADE / vazia vira "Local a combinar" no approve. */
-  aptoVitrine(item: AdminAnuncio): boolean {
-    if (typeof item.aptoVitrine === 'boolean') {
-      return item.aptoVitrine || this.podeAprovarComFallback(item);
+  get semAcessos(): boolean {
+    return !!this.painel && this.painel.totalPageviews === 0;
+  }
+
+  get legendaSerie(): string {
+    return this.periodo === 'DAILY' ? 'Visualizações por hora (hoje)' : 'Visualizações por dia';
+  }
+
+  mediaTelas(): string {
+    if (!this.painel || this.painel.uniqueVisitors <= 0) {
+      return '0';
     }
-    return this.podeAprovarComFallback(item);
+    return (this.painel.totalPageviews / this.painel.uniqueVisitors).toLocaleString('pt-BR', {
+      maximumFractionDigits: 1,
+    });
   }
 
-  /** Dá para aprovar se tem foto (backend normaliza cidade). */
-  private podeAprovarComFallback(item: AdminAnuncio): boolean {
-    return !!(item.urlFotoPrincipal ?? '').trim();
-  }
-
-  avisoVitrine(item: AdminAnuncio): string | null {
-    if (!this.podeAprovarComFallback(item)) {
-      return 'Sem foto — não entra na vitrine.';
+  percentual(tipo: 'mobile' | 'desktop'): string {
+    const aparelhos = this.painel?.deviceBreakdown;
+    if (!aparelhos) {
+      return '0%';
     }
-    const cidade = (item.cidade ?? '').trim().toLowerCase();
-    if (
-      !cidade
-      || cidade === 'sem_cidade'
-      || cidade.startsWith('sem_cidade -')
-      || cidade.startsWith('a confirmar')
-    ) {
-      return 'Sem cidade real — ao aprovar sai como “Local a combinar”.';
+    const total = aparelhos.mobile + aparelhos.desktop;
+    if (total <= 0) {
+      return '0%';
     }
-    return null;
+    const valor = tipo === 'mobile' ? aparelhos.mobile : aparelhos.desktop;
+    return `${Math.round((valor / total) * 100)}%`;
   }
 
-  rotuloFunil(item: AdminAnuncio): string {
-    const id = this.etapaFunil(item);
-    return this.etapasFunil.find(e => e.id === id)?.rotulo ?? id;
+  alturaBarra(pageviews: number): number {
+    const maximo = Math.max(1, ...(this.painel?.timeSeries.map(ponto => ponto.pageviews) ?? [1]));
+    if (pageviews <= 0) {
+      return 0;
+    }
+    return Math.max(8, Math.round((pageviews / maximo) * 100));
   }
 
-  etapaAtiva(item: AdminAnuncio, etapa: EtapaFunil): boolean {
-    const ordem = this.etapasFunil.map(e => e.id);
-    return ordem.indexOf(etapa.id) <= ordem.indexOf(this.etapaFunil(item));
+  rotuloOrigem(label: string): string {
+    switch ((label || '').toLowerCase()) {
+      case 'direto':
+        return 'Direto';
+      case 'whatsapp':
+        return 'WhatsApp';
+      case 'banner':
+        return 'Banner';
+      default:
+        return label || 'Direto';
+    }
   }
 
   /** Lista de fotos do card: API `fotos` + capa, sem repetir URL. */
@@ -356,80 +297,24 @@ export class AdminDashboardPage implements OnInit {
     });
   }
 
-  async aprovar(item: AdminAnuncio): Promise<void> {
-    if (item.id < 0) {
+  /** Leva a primeira hora ou dia com acessos para o centro da rolagem. */
+  private rolarGraficoAteOPico(): void {
+    const serie = this.painel?.timeSeries ?? [];
+    const indice = serie.findIndex(ponto => ponto.pageviews > 0);
+    if (indice < 0) {
       return;
     }
-    if (!this.podeAprovarComFallback(item)) {
-      await this.avisar(this.avisoVitrine(item) ?? 'Não dá para aprovar sem foto.');
-      return;
-    }
-    try {
-      await this.admin.aprovar(item.id);
-      this.atualizar(() => {
-        this.pendentes = this.pendentes.filter(a => a.id !== item.id);
-        this.usandoAmostra = this.pendentes.length === 0;
-      });
-      const avisoCidade = this.avisoVitrine(item);
-      await this.avisar(
-        avisoCidade
-          ? 'Anúncio aprovado com Local a combinar. Entrou na vitrine e na prospecção.'
-          : 'Anúncio aprovado. Entrou na vitrine e na prospecção.',
-      );
-    } catch (erro) {
-      registrarFalhaHttp('admin-aprovar', erro);
-      await this.avisar(this.mensagemErro(erro, 'Não foi possível aprovar.'));
-    }
-  }
-
-  async rejeitar(item: AdminAnuncio): Promise<void> {
-    if (item.id < 0) {
-      return;
-    }
-    try {
-      await this.admin.rejeitar(item.id);
-      this.atualizar(() => {
-        this.pendentes = this.pendentes.filter(a => a.id !== item.id);
-        this.usandoAmostra = this.pendentes.length === 0;
-      });
-      await this.avisar('Anúncio rejeitado.');
-    } catch (erro) {
-      registrarFalhaHttp('admin-rejeitar', erro);
-      await this.avisar(this.mensagemErro(erro, 'Não foi possível rejeitar.'));
-    }
-  }
-
-  chamarWhatsapp(item: AdminAnuncio): void {
-    const url = this.admin.urlWhatsapp(item);
-    if (!url) {
-      void this.avisar('Este lote não tem telefone do vendedor.');
-      return;
-    }
-    window.open(url, '_blank', 'noopener');
-  }
-
-  async marcarContatado(item: AdminAnuncio): Promise<void> {
-    if (item.id < 0) {
-      return;
-    }
-    try {
-      await this.admin.marcarContatado(item.id);
-      this.atualizar(() => {
-        this.prospeccao = this.prospeccao.filter(a => a.id !== item.id);
-        this.usandoAmostra = this.prospeccao.length === 0;
-      });
-      await this.avisar('Marcado como contatado.');
-    } catch (erro) {
-      registrarFalhaHttp('admin-contatado', erro);
-      await this.avisar(this.mensagemErro(erro, 'Não foi possível marcar.'));
-    }
+    window.setTimeout(() => {
+      const roll = document.querySelector('.grafico-rolagem') as HTMLElement | null;
+      const barra = roll?.querySelectorAll('.barra')[indice] as HTMLElement | undefined;
+      if (!roll || !barra) {
+        return;
+      }
+      roll.scrollLeft = Math.max(0, barra.offsetLeft - (roll.clientWidth - barra.offsetWidth) / 2);
+    }, 0);
   }
 
   abrirEdicao(item: AdminAnuncio): void {
-    if (item.id < 0) {
-      void this.avisar('Amostra visual — sem edição.');
-      return;
-    }
     this.atualizar(() => {
       this.form = {
         id: item.id,
@@ -451,6 +336,7 @@ export class AdminDashboardPage implements OnInit {
 
   abrirCriacao(): void {
     this.atualizar(() => {
+      this.soltarFoto();
       this.form = {
         id: 0,
         titulo: '',
@@ -478,11 +364,65 @@ export class AdminDashboardPage implements OnInit {
       this.editando = false;
       this.form = null;
       this.salvandoEdicao = false;
+      this.soltarFoto();
     });
   }
 
+  async aoEscolherArquivoFoto(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const escolhido = input.files?.[0] ?? null;
+    input.value = '';
+    if (!escolhido) {
+      return;
+    }
+    const tipo = tipoFotoAdmin(escolhido);
+    if (!tipo) {
+      await this.avisar('Use uma foto JPG, PNG ou WEBP.');
+      return;
+    }
+    const geracao = ++this.fotoGeracao;
+    const normalizado = escolhido.type === tipo
+      ? escolhido
+      : new File([escolhido], escolhido.name, { type: tipo, lastModified: escolhido.lastModified });
+    this.atualizar(() => {
+      this.preparandoFoto = true;
+    });
+    try {
+      const comprimido = await comprimirImagem(normalizado);
+      if (geracao !== this.fotoGeracao) {
+        return;
+      }
+      if (comprimido.size > TAMANHO_MAXIMO_FOTO) {
+        await this.avisar('A foto passou de 10 MB mesmo depois de reduzir. Escolha outra.');
+        return;
+      }
+      const preview = URL.createObjectURL(comprimido);
+      this.atualizar(() => {
+        if (geracao !== this.fotoGeracao) {
+          URL.revokeObjectURL(preview);
+          return;
+        }
+        if (this.fotoPreview) {
+          URL.revokeObjectURL(this.fotoPreview);
+        }
+        this.fotoArquivo = comprimido;
+        this.fotoPreview = preview;
+      });
+    } finally {
+      if (geracao === this.fotoGeracao) {
+        this.atualizar(() => {
+          this.preparandoFoto = false;
+        });
+      }
+    }
+  }
+
+  removerFotoArquivo(): void {
+    this.atualizar(() => this.soltarFoto());
+  }
+
   async salvarEdicao(): Promise<void> {
-    if (!this.form || this.form.id < 0) {
+    if (!this.form) {
       return;
     }
     if (this.form.id === 0) {
@@ -513,8 +453,6 @@ export class AdminDashboardPage implements OnInit {
       this.atualizar(() => {
         const trocar = (lista: AdminAnuncio[]) => lista.map(a => (a.id === atualizado.id ? atualizado : a));
         this.todos = trocar(this.todos);
-        this.pendentes = trocar(this.pendentes);
-        this.prospeccao = trocar(this.prospeccao);
         this.editando = false;
         this.form = null;
       });
@@ -530,9 +468,6 @@ export class AdminDashboardPage implements OnInit {
   }
 
   async excluir(item: AdminAnuncio): Promise<void> {
-    if (item.id < 0) {
-      return;
-    }
     const alerta = await this.alert.create({
       header: 'Excluir anúncio',
       message: `Excluir “${item.titulo}”? Essa ação não desfaz.`,
@@ -579,6 +514,10 @@ export class AdminDashboardPage implements OnInit {
     if (!this.form) {
       return;
     }
+    if (this.preparandoFoto) {
+      await this.avisar('Aguarde a foto ficar pronta.');
+      return;
+    }
     const titulo = (this.form.titulo ?? '').trim();
     if (!titulo) {
       await this.avisar('Informe o título.');
@@ -606,16 +545,20 @@ export class AdminDashboardPage implements OnInit {
       whatsapp: (this.form.whatsapp ?? '').replace(/\D/g, '') || null,
       urlFoto: (this.form.urlFoto ?? '').trim() || null,
     };
+    const arquivo = this.fotoArquivo;
     this.atualizar(() => {
       this.salvandoEdicao = true;
     });
     try {
-      const criado = await this.admin.criar(body);
+      const criado = arquivo
+        ? await this.admin.criarComFoto(body, arquivo)
+        : await this.admin.criar(body);
       this.atualizar(() => {
         this.todos = [criado, ...this.todos.filter(a => a.id !== criado.id)];
         this.editando = false;
         this.form = null;
         this.aba = 'anuncios';
+        this.soltarFoto();
       });
       await this.avisar(criado.urlFotoPrincipal ? 'Anúncio publicado na vitrine.' : 'Anúncio criado. Sem foto, fica fora da vitrine.');
     } catch (erro) {
@@ -633,14 +576,22 @@ export class AdminDashboardPage implements OnInit {
       await this.admin.excluir(item.id);
       this.atualizar(() => {
         this.todos = this.todos.filter(a => a.id !== item.id);
-        this.pendentes = this.pendentes.filter(a => a.id !== item.id);
-        this.prospeccao = this.prospeccao.filter(a => a.id !== item.id);
       });
       await this.avisar('Anúncio excluído.');
     } catch (erro) {
       registrarFalhaHttp('admin-excluir', erro);
       await this.avisar(this.mensagemErro(erro, 'Não foi possível excluir.'));
     }
+  }
+
+  private soltarFoto(): void {
+    this.fotoGeracao++;
+    if (this.fotoPreview) {
+      URL.revokeObjectURL(this.fotoPreview);
+    }
+    this.fotoArquivo = null;
+    this.fotoPreview = null;
+    this.preparandoFoto = false;
   }
 
   private mensagemErro(erro: unknown, padrao: string): string {
@@ -660,4 +611,25 @@ export class AdminDashboardPage implements OnInit {
     const t = await this.toast.create({ message: mensagem, duration: 2800, position: 'bottom' });
     await t.present();
   }
+}
+
+function tipoFotoAdmin(arquivo: File): string | null {
+  const tipo = (arquivo.type || '').toLowerCase();
+  if (tipo === 'image/jpg' || tipo === 'image/jpeg') {
+    return 'image/jpeg';
+  }
+  if (tipo === 'image/png' || tipo === 'image/webp') {
+    return tipo;
+  }
+  const nome = arquivo.name.toLowerCase();
+  if (nome.endsWith('.png')) {
+    return 'image/png';
+  }
+  if (nome.endsWith('.webp')) {
+    return 'image/webp';
+  }
+  if (nome.endsWith('.jpg') || nome.endsWith('.jpeg')) {
+    return 'image/jpeg';
+  }
+  return null;
 }

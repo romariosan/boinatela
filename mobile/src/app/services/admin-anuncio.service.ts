@@ -78,58 +78,24 @@ export class AdminAnuncioService {
     );
   }
 
+  /** Mesmo multipart da publicação do app: parte `dados` e parte `imagens`. */
+  criarComFoto(body: AdminAnuncioCriar, imagem: File): Promise<AdminAnuncio> {
+    const form = new FormData();
+    form.append('imagens', imagem, imagem.name);
+    form.append('dados', new Blob([JSON.stringify(body)], { type: 'application/json' }));
+    return firstValueFrom(
+      this.http.post<AdminAnuncio>(`${environment.apiUrl}/api/admin/anuncios`, form, {
+        headers: this.headers(),
+      })
+    );
+  }
+
   excluir(id: number): Promise<void> {
     return firstValueFrom(
       this.http.delete(`${environment.apiUrl}/api/admin/anuncios/${id}`, {
         headers: this.headers(),
       })
     ).then(() => undefined);
-  }
-
-  listarPendentes(): Promise<AdminAnuncio[]> {
-    return firstValueFrom(
-      this.http.get<AdminAnuncio[]>(`${environment.apiUrl}/api/admin/anuncios/pendentes`, {
-        headers: this.headers(),
-      })
-    );
-  }
-
-  listarProspeccao(): Promise<AdminAnuncio[]> {
-    return firstValueFrom(
-      this.http.get<AdminAnuncio[]>(`${environment.apiUrl}/api/admin/anuncios/prospeccao`, {
-        headers: this.headers(),
-      })
-    );
-  }
-
-  aprovar(id: number): Promise<AdminAnuncio> {
-    return firstValueFrom(
-      this.http.patch<AdminAnuncio>(
-        `${environment.apiUrl}/api/admin/anuncios/${id}/publicacao`,
-        { status: 'APROVADO' },
-        { headers: this.headers() }
-      )
-    );
-  }
-
-  rejeitar(id: number): Promise<AdminAnuncio> {
-    return firstValueFrom(
-      this.http.patch<AdminAnuncio>(
-        `${environment.apiUrl}/api/admin/anuncios/${id}/publicacao`,
-        { status: 'REJEITADO' },
-        { headers: this.headers() }
-      )
-    );
-  }
-
-  marcarContatado(id: number): Promise<AdminAnuncio> {
-    return firstValueFrom(
-      this.http.patch<AdminAnuncio>(
-        `${environment.apiUrl}/api/admin/anuncios/${id}/contato`,
-        { status: 'CONTATADO' },
-        { headers: this.headers() }
-      )
-    );
   }
 
   editar(id: number, body: AdminAnuncioEditar): Promise<AdminAnuncio> {
@@ -140,17 +106,6 @@ export class AdminAnuncioService {
         { headers: this.headers() }
       )
     );
-  }
-
-  /** wa.me com DDI 55 e mensagem honesta do CompreGado. */
-  urlWhatsapp(item: AdminAnuncio): string | null {
-    const bruto = (item.telefoneVendedor ?? '').replace(/\D/g, '');
-    if (bruto.length < 10) {
-      return null;
-    }
-    const comDdi = bruto.startsWith('55') ? bruto : `55${bruto}`;
-    const texto = item.mensagemWhatsapp || 'Olá! Aqui é da equipe do CompreGado.';
-    return `https://wa.me/${comDdi}?text=${encodeURIComponent(texto)}`;
   }
 
   private headers(): HttpHeaders {

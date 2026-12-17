@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -42,6 +43,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ScraperAnuncioService {
 
     private static final Logger log = LoggerFactory.getLogger(ScraperAnuncioService.class);
+    /** "boi" ou "bois", sem pegar "boiada" nem palavras maiores. */
+    private static final Pattern PALAVRA_BOI = Pattern.compile("(?<![a-z])bois?(?![a-z])");
     private static final Duration RECENCIA = Duration.ofMinutes(10);
     private static final int MAXIMO_FOTO_BYTES = 5 * 1024 * 1024;
 
@@ -745,13 +748,25 @@ public class ScraperAnuncioService {
 
     private static CategoriaAnimal categoriaDe(String texto) {
         String t = texto.toLowerCase(Locale.ROOT);
+        // Novilha antes de vaca: fêmea jovem que ainda não pariu.
+        if (t.contains("novilha")) {
+            return CategoriaAnimal.NOVILHA;
+        }
+        if (t.contains("vitelo") || t.contains("vitela")) {
+            return CategoriaAnimal.VITELO;
+        }
+        // Novilho é o macho jovem; não confundir com novilha.
         if (t.contains("garrote") || t.contains("novilho")) {
             return CategoriaAnimal.GARROTE;
         }
         if (t.contains("touro") || t.contains("reprodutor")) {
             return CategoriaAnimal.TOURO;
         }
-        if (t.contains("vaca") || t.contains("novilha")) {
+        // Boi é o macho castrado. A palavra inteira não pega "boiada" nem "touro".
+        if (PALAVRA_BOI.matcher(t).find()) {
+            return CategoriaAnimal.BOI;
+        }
+        if (t.contains("vaca")) {
             return CategoriaAnimal.VACA;
         }
         return CategoriaAnimal.BEZERRO;

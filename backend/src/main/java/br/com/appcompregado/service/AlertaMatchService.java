@@ -3,6 +3,7 @@ package br.com.appcompregado.service;
 import br.com.appcompregado.domain.AlertaBusca;
 import br.com.appcompregado.domain.Aviso;
 import br.com.appcompregado.repository.AlertaBuscaRepository;
+import br.com.appcompregado.repository.DispositivoTokenRepository;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -22,6 +23,7 @@ public class AlertaMatchService {
     private final RadarNovidadeService novidades;
     private final AvisoService avisos;
     private final AvisoPushService push;
+    private final DispositivoTokenRepository dispositivos;
     private final boolean habilitado;
 
     public AlertaMatchService(
@@ -29,11 +31,13 @@ public class AlertaMatchService {
             RadarNovidadeService novidades,
             AvisoService avisos,
             AvisoPushService push,
+            DispositivoTokenRepository dispositivos,
             @Value("${compregado.radar.enabled:true}") boolean habilitado) {
         this.alertas = alertas;
         this.novidades = novidades;
         this.avisos = avisos;
         this.push = push;
+        this.dispositivos = dispositivos;
         this.habilitado = habilitado;
     }
 
@@ -52,6 +56,11 @@ public class AlertaMatchService {
                 continue;
             }
             String destino = PhoneUtils.normalizar(alerta.getWhatsapp());
+            // Sem aparelho registrado a conta não está no app. Logout apaga o token.
+            if (dispositivos.findByWhatsapp(destino).isEmpty()) {
+                log.info("Radar não avisou {}: conta sem sessão no aplicativo.", destino);
+                continue;
+            }
             try {
                 Aviso aviso = avisos.registrar(destino, alerta, anuncio);
                 push.notificar(destino, idDo(aviso, anuncio), aviso == null ? null : aviso.getId(), tituloDo(aviso), cidadeDo(aviso, anuncio));

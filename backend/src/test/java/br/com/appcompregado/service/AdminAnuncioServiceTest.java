@@ -3,7 +3,10 @@ package br.com.appcompregado.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import br.com.appcompregado.domain.Anuncio;
@@ -32,6 +35,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,6 +55,8 @@ class AdminAnuncioServiceTest {
     AvisoRepository avisos;
     @Mock
     RadarNovidadeRepository novidades;
+    @Mock
+    ArmazenamentoLocalService armazenamento;
 
     AdminAnuncioService service;
     Usuario admin;
@@ -56,7 +64,8 @@ class AdminAnuncioServiceTest {
 
     @BeforeEach
     void preparar() {
-        service = new AdminAnuncioService(anuncios, leads, conversas, mensagens, avisos, novidades);
+        service = new AdminAnuncioService(
+                anuncios, leads, conversas, mensagens, avisos, novidades, armazenamento);
         admin = new Usuario();
         admin.setId(1L);
         admin.setNome("Admin");
@@ -231,6 +240,64 @@ class AdminAnuncioServiceTest {
         assertThat(resp.cidade()).isEqualTo("Formosa - GO");
         assertThat(resp.telefoneVendedor()).isEqualTo("61999990001");
         assertThat(resp.tipoVenda()).isEqualTo(TipoVenda.CABECA);
+        assertThat(resp.urlFotoPrincipal()).isEqualTo("https://appcompregado.com.br/uploads/g.jpg");
+        verifyNoInteractions(armazenamento);
+    }
+
+    @Test
+    void criarComArquivoGravaNoMesmoArmazenamento() {
+        MultipartFile arquivo = new MockMultipartFile(
+                "imagens", "lote.jpg", "image/jpeg", new byte[] {1, 2, 3});
+        when(armazenamento.salvar(arquivo)).thenReturn("https://appcompregado.com.br/uploads/abc.jpg");
+        when(anuncios.save(any())).thenAnswer(inv -> {
+            Anuncio salvo = inv.getArgument(0);
+            salvo.setId(31L);
+            return salvo;
+        });
+
+        AdminAnuncioResponse resp = service.criar(admin, new AdminAnuncioCriarRequest(
+                "Bezerros",
+                "",
+                BigDecimal.valueOf(2500),
+                "Local a combinar",
+                4,
+                CategoriaAnimal.BEZERRO,
+                Aptidao.CORTE,
+                Raca.NELORE,
+                TipoVenda.CABECA,
+                null,
+                "https://exemplo.com/nao-usar.jpg"), List.of(arquivo));
+
+        assertThat(resp.urlFotoPrincipal()).isEqualTo("https://appcompregado.com.br/uploads/abc.jpg");
+        assertThat(resp.fotos()).containsExactly("https://appcompregado.com.br/uploads/abc.jpg");
+        assertThat(resp.statusPublicacao()).isEqualTo(StatusPublicacao.APROVADO);
+        verify(armazenamento).validar(arquivo);
+        verify(armazenamento).salvar(arquivo);
+    }
+
+    @Test
+    void criarComArquivoInvalidoNaoGravaAnuncio() {
+        MultipartFile arquivo = new MockMultipartFile(
+                "imagens", "lote.gif", "image/gif", new byte[] {1});
+        doThrow(new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Use fotos JPG, PNG, WEBP ou GIF."))
+                .when(armazenamento).validar(any());
+
+        assertThatThrownBy(() -> service.criar(admin, new AdminAnuncioCriarRequest(
+                "Bezerros",
+                "",
+                BigDecimal.ONE,
+                "Local a combinar",
+                null,
+                CategoriaAnimal.BEZERRO,
+                Aptidao.CORTE,
+                Raca.NELORE,
+                TipoVenda.CABECA,
+                null,
+                null), List.of(arquivo)))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("JPG");
+        verify(anuncios, never()).save(any());
+        verify(armazenamento, never()).salvar(any());
     }
 
     @Test

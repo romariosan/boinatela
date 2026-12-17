@@ -94,8 +94,14 @@
   }
 }
 
+/* Reserva o rodapé da lista para o botão "Vender gado" (56px + folga),
+   acima da barra Vitrine/Buscar/Conta. Sem isso, cidade, peso e data do último card ficam embaixo do botão. */
+:host ion-content {
+  --padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+}
+
 .grade {
-  padding: 4px 8px calc(96px + var(--ion-safe-area-bottom, 0px));
+  padding: 4px 8px 8px;
   max-width: 720px;
   margin: 0 auto;
 
@@ -164,6 +170,11 @@
     font-size: 1rem;
     color: var(--ion-color-medium);
   }
+}
+
+/* Acima da barra de abas. O ion-content já termina nessa barra; 16px deixa o botão separado dela. */
+ion-fab {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
 /* FAB estendido: só o "+" não diz que é para vender. */

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, ElementRef, NgZone, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, OnDestroy, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { AlertController, LoadingController, ToastController } from '@ionic/angular/lazy';
@@ -11,7 +11,7 @@ import {
   ROTULOS,
   formatarPreco,
   precoComplementar,
-  unidadePreco,
+  rotuloPublicacao,
 } from '../models/anuncio';
 import { AnuncioService } from '../services/anuncio.service';
 import { pedidoNaoSaiu, registrarFalhaHttp } from '../services/conexao.service';
@@ -31,8 +31,9 @@ interface ItemFicha {
   styleUrls: ['anuncio-detalhe.page.scss'],
   standalone: false,
 })
-export class AnuncioDetalhePage {
+export class AnuncioDetalhePage implements OnDestroy {
   @ViewChild('carrossel') carrossel?: ElementRef<SwiperContainer>;
+  @ViewChild('visor') visorEl?: ElementRef<HTMLElement>;
 
   anuncio: Anuncio | null = null;
   ficha: ItemFicha[] = [];
@@ -51,6 +52,9 @@ export class AnuncioDetalhePage {
   private id = 0;
   private tokenVendido: string | null = null;
   private perguntouVendido = false;
+  /** Pai original do visor, para o *ngIf destruir o nó no lugar certo depois de fechá-lo. */
+  private visorPai: ParentNode | null = null;
+  private visorIrmao: ChildNode | null = null;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -65,6 +69,7 @@ export class AnuncioDetalhePage {
   ) {}
 
   ionViewWillEnter(): void {
+    this.fotoAmpliada = false;
     this.perguntouVendido = false;
     this.id = this.idDaRota();
     this.tokenVendido = this.tokenDaRota();
@@ -72,6 +77,11 @@ export class AnuncioDetalhePage {
   }
 
   modalTermos = false;
+  fotoAmpliada = false;
+  indiceFoto = 0;
+  private arrasteAtivo = false;
+  private arrasteX = 0;
+  private ignorarCliqueFotoAte = 0;
 
   get loteVendido(): boolean {
     if (!this.anuncio || this.anuncio.statusProcessamento === 'RASCUNHO_SEM_FOTO') {
@@ -169,6 +179,129 @@ export class AnuncioDetalhePage {
       await this.avisar(mensagem, status === 409 ? 'warning' : 'danger');
     } finally {
       this.atualizar(() => (this.abrindoContato = false));
+    }
+  }
+
+  ionViewWillLeave(): void {
+    this.recolherVisor();
+    this.fotoAmpliada = false;
+    this.arrasteAtivo = false;
+  }
+
+  ngOnDestroy(): void {
+    this.recolherVisor();
+  }
+
+  get fotosDoAnuncio(): string[] {
+    const fotos = this.anuncio?.fotos ?? [];
+    return fotos.length ? fotos : [this.fotoPlaceholder];
+  }
+
+  get temMaisFotos(): boolean {
+    return (this.anuncio?.fotos.length ?? 0) > 1;
+  }
+
+  get fotoAmpliadaAtual(): string {
+    return this.fotosDoAnuncio[this.indiceFoto] || this.fotoPlaceholder;
+  }
+
+  abrirFoto(indice: number): void {
+    const total = this.fotosDoAnuncio.length;
+    if (!total) {
+      return;
+    }
+    this.indiceFoto = Math.min(Math.max(indice, 0), total - 1);
+    this.fotoAmpliada = true;
+    setTimeout(() => this.elevarVisor());
+  }
+
+  fecharFoto(evento?: Event): void {
+    evento?.stopPropagation();
+    if (!evento && Date.now() < this.ignorarCliqueFotoAte) {
+      return;
+    }
+    this.recolherVisor();
+    this.fotoAmpliada = false;
+    this.arrasteAtivo = false;
+  }
+
+  /**
+   * ion-tabs usa contain:layout, então position:fixed da página para acima da barra de abas.
+   * No body o visor cobre a tela inteira. Volta ao pai antes do *ngIf remover o nó.
+   */
+  private elevarVisor(): void {
+    const el = this.visorEl?.nativeElement;
+    if (!this.fotoAmpliada || !el || el.parentNode === document.body) {
+      return;
+    }
+    this.visorPai = el.parentNode;
+    this.visorIrmao = el.nextSibling;
+    document.body.appendChild(el);
+  }
+
+  private recolherVisor(): void {
+    const el = this.visorEl?.nativeElement;
+    if (!el || !this.visorPai) {
+      this.visorPai = null;
+      this.visorIrmao = null;
+      return;
+    }
+    if (this.visorPai.isConnected && el.parentNode === document.body) {
+      this.visorPai.insertBefore(el, this.visorIrmao);
+    }
+    this.visorPai = null;
+    this.visorIrmao = null;
+  }
+
+  cancelarArraste(): void {
+    this.arrasteAtivo = false;
+  }
+
+  moverFoto(direcao: number, evento?: Event): void {
+    evento?.stopPropagation();
+    evento?.preventDefault();
+    const total = this.fotosDoAnuncio.length;
+    if (total < 2) {
+      return;
+    }
+    this.indiceFoto = (this.indiceFoto + direcao + total) % total;
+  }
+
+  comecarArraste(evento: PointerEvent): void {
+    const alvo = evento.target as HTMLElement | null;
+    if (alvo?.closest('button')) {
+      this.arrasteAtivo = false;
+      return;
+    }
+    this.arrasteAtivo = true;
+    this.arrasteX = evento.clientX;
+  }
+
+  soltarArraste(evento: PointerEvent): void {
+    if (!this.arrasteAtivo || !this.temMaisFotos) {
+      this.arrasteAtivo = false;
+      return;
+    }
+    const delta = evento.clientX - this.arrasteX;
+    this.arrasteAtivo = false;
+    if (Math.abs(delta) < 40) {
+      return;
+    }
+    this.ignorarCliqueFotoAte = Date.now() + 400;
+    this.moverFoto(delta < 0 ? 1 : -1);
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  teclaNoVisor(evento: KeyboardEvent): void {
+    if (!this.fotoAmpliada) {
+      return;
+    }
+    if (evento.key === 'Escape') {
+      this.fecharFoto();
+    } else if (evento.key === 'ArrowRight') {
+      this.moverFoto(1);
+    } else if (evento.key === 'ArrowLeft') {
+      this.moverFoto(-1);
     }
   }
 
@@ -348,10 +481,6 @@ export class AnuncioDetalhePage {
     return precoComplementar(anuncio);
   }
 
-  unidade(anuncio: Anuncio): string {
-    return unidadePreco(anuncio.tipoVenda);
-  }
-
   private montarFicha(anuncio: Anuncio): ItemFicha[] {
     const ficha: ItemFicha[] = [
       { icone: 'paw-outline', rotulo: 'Categoria', valor: ROTULOS[anuncio.categoriaAnimal] },
@@ -368,6 +497,10 @@ export class AnuncioDetalhePage {
       { icone: 'flag-outline', rotulo: 'Aptidão', valor: ROTULOS[anuncio.aptidao] },
       { icone: 'pricetag-outline', rotulo: 'Venda', valor: ROTULOS[anuncio.tipoVenda] }
     );
+    const quando = rotuloPublicacao(anuncio.dataCriacao);
+    if (quando) {
+      ficha.push({ icone: 'time-outline', rotulo: 'Publicação', valor: quando });
+    }
     return ficha;
   }
 
@@ -381,6 +514,7 @@ export class AnuncioDetalhePage {
       pagination: { clickable: true },
       observer: true,
       observeSlideChildren: true,
+      autoHeight: true,
     });
     carrossel.initialize();
   }

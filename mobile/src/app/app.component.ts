@@ -38,6 +38,7 @@ import {
 } from 'ionicons/icons';
 import { Observable } from 'rxjs';
 import { aplicativoInstalado } from './landing/abrir-vitrine-no-aplicativo.guard';
+import { AnalyticsService } from './services/analytics.service';
 import { ConexaoService } from './services/conexao.service';
 import { FilaPublicacaoService } from './services/fila-publicacao.service';
 import { RadarPainelService } from './services/radar-painel.service';
@@ -58,11 +59,13 @@ export class AppComponent {
     _tema: TemaService,
     fila: FilaPublicacaoService,
     radar: RadarPainelService,
-    router: Router
+    router: Router,
+    analytics: AnalyticsService
   ) {
     this.online$ = conexao.online$;
     fila.iniciar();
     radar.observar();
+    analytics.iniciar();
     const caminho = window.location.pathname;
     if (aplicativoInstalado() && (caminho === '/' || caminho === '/index.html')) {
       void router.navigateByUrl('/tabs/tab1', { replaceUrl: true });

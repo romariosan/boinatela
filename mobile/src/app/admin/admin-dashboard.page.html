@@ -5,20 +5,23 @@
     </ion-buttons>
     <ion-title>Administração</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="abrirCriacao()">Novo anúncio</ion-button>
+      <ion-button (click)="abrirCriacao()">
+        <span class="rotulo-largo">Novo anúncio</span>
+        <span class="rotulo-curto">Novo</span>
+      </ion-button>
       <ion-button (click)="sair()">Sair</ion-button>
     </ion-buttons>
   </ion-toolbar>
   <ion-toolbar>
-    <ion-segment [value]="aba" (ionChange)="trocarAba($event)">
+    <ion-segment class="abas" scrollable="true" [value]="aba" (ionChange)="trocarAba($event)">
       <ion-segment-button value="anuncios">
         <ion-label>Anúncios</ion-label>
       </ion-segment-button>
-      <ion-segment-button value="moderacao">
-        <ion-label>Moderação</ion-label>
-      </ion-segment-button>
-      <ion-segment-button value="prospeccao">
-        <ion-label>Prospecção</ion-label>
+      <ion-segment-button value="acessos">
+        <ion-label>
+          <span class="rotulo-largo">Acessos / Analytics</span>
+          <span class="rotulo-curto">Acessos</span>
+        </ion-label>
       </ion-segment-button>
     </ion-segment>
   </ion-toolbar>
@@ -33,7 +36,7 @@
 
   <ng-container *ngIf="!carregando && aba === 'anuncios'">
     <ion-searchbar
-      placeholder="Buscar por título, cidade, vendedor ou número"
+      placeholder="Título, cidade, vendedor ou nº"
       [value]="busca"
       (ionInput)="busca = $any($event).detail.value ?? ''"
       debounce="150"
@@ -58,72 +61,118 @@
     </div>
   </ng-container>
 
-  <ng-container *ngIf="!carregando && aba === 'moderacao'">
-    <p class="dica" *ngIf="!listaModeracao.length && !usandoAmostra">
-      Nenhum anúncio pendente de moderação.
-    </p>
-    <p class="dica amostra" *ngIf="usandoAmostra">
-      Fila vazia — amostra visual (Planaltina / Cabeceiras / Local a combinar).
-    </p>
-    <div class="masonry">
-      <article class="pin" *ngFor="let item of listaModeracao">
-        <ng-container *ngTemplateOutlet="galeria; context: { $implicit: item }"></ng-container>
-        <div class="pin-corpo">
-          <h2>{{ item.titulo }}</h2>
-          <p class="preco">{{ item.precoFormatado }}</p>
-          <p class="meta">{{ item.cidade || 'Local a combinar' }}</p>
-          <p class="meta" *ngIf="item.telefoneVendedor">WhatsApp: {{ item.telefoneVendedor }}</p>
-          <p class="aviso" *ngIf="avisoVitrine(item) as aviso">{{ aviso }}</p>
-          <p class="funil-rotulo">Funil</p>
-          <div class="funil" aria-label="Etapas do funil">
-            <span *ngFor="let e of etapasFunil" [class.ativo]="etapaAtiva(item, e)" [title]="e.rotulo">{{ e.curto }}</span>
-          </div>
-          <div class="acoes" *ngIf="!usandoAmostra">
-            <ion-button fill="outline" size="small" (click)="abrirEdicao(item)">Editar</ion-button>
-            <ion-button
-              color="success"
-              size="small"
-              [disabled]="!aptoVitrine(item)"
-              (click)="aprovar(item)"
-            >Aprovar</ion-button>
-            <ion-button color="danger" fill="outline" size="small" (click)="rejeitar(item)">Rejeitar</ion-button>
-            <ion-button color="danger" fill="clear" size="small" (click)="excluir(item)">Excluir</ion-button>
-          </div>
-        </div>
-      </article>
-    </div>
-  </ng-container>
+  <ng-container *ngIf="aba === 'acessos'">
+    <h2 class="secao-titulo">Acessos / Analytics</h2>
+    <ion-segment class="periodo" scrollable="true" [value]="periodo" (ionChange)="trocarPeriodo($event)">
+      <ion-segment-button value="DAILY">
+        <ion-label>
+          <span class="rotulo-largo">Diário (Hoje)</span>
+          <span class="rotulo-curto">Hoje</span>
+        </ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="WEEKLY">
+        <ion-label>
+          <span class="rotulo-largo">Semanal (7 dias)</span>
+          <span class="rotulo-curto">7 dias</span>
+        </ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="MONTHLY">
+        <ion-label>
+          <span class="rotulo-largo">Mensal (30 dias)</span>
+          <span class="rotulo-curto">30 dias</span>
+        </ion-label>
+      </ion-segment-button>
+    </ion-segment>
 
-  <ng-container *ngIf="!carregando && aba === 'prospeccao'">
-    <p class="dica" *ngIf="!listaProspeccao.length && !usandoAmostra">
-      Nenhum aprovado aguardando contato.
-    </p>
-    <p class="dica amostra" *ngIf="usandoAmostra">
-      Fila vazia — amostra visual da prospecção.
-    </p>
-    <div class="masonry">
-      <article class="pin" *ngFor="let item of listaProspeccao">
-        <ng-container *ngTemplateOutlet="galeria; context: { $implicit: item }"></ng-container>
-        <div class="pin-corpo">
-          <h2>{{ item.titulo }}</h2>
-          <p class="preco">{{ item.precoFormatado }}</p>
-          <p class="meta">{{ item.cidade || 'Local a combinar' }}</p>
-          <p class="meta">{{ item.vendedorNome || 'Vendedor' }} · {{ item.telefoneVendedor || 'sem telefone' }}</p>
-          <p class="funil-rotulo">Funil</p>
-          <div class="funil" aria-label="Etapas do funil">
-            <span *ngFor="let e of etapasFunil" [class.ativo]="etapaAtiva(item, e)" [title]="e.rotulo">{{ e.curto }}</span>
-          </div>
-          <div class="acoes" *ngIf="!usandoAmostra">
-            <ion-button fill="outline" size="small" (click)="abrirEdicao(item)">Editar</ion-button>
-            <ion-button class="botao-whatsapp" size="small" (click)="chamarWhatsapp(item)">
-              Chamar no WhatsApp
-            </ion-button>
-            <ion-button fill="outline" size="small" (click)="marcarContatado(item)">Contatado</ion-button>
-            <ion-button color="danger" fill="clear" size="small" (click)="excluir(item)">Excluir</ion-button>
-          </div>
-        </div>
+    <ng-container *ngIf="!carregando && painel as dados">
+    <div class="kpis">
+      <article class="kpi">
+        <span>Visitantes únicos</span>
+        <strong>{{ dados.uniqueVisitors | number }}</strong>
+      </article>
+      <article class="kpi">
+        <span>Total de visualizações</span>
+        <strong>{{ dados.totalPageviews | number }}</strong>
+      </article>
+      <article class="kpi">
+        <span>Média de telas/visitante</span>
+        <strong>{{ mediaTelas() }}</strong>
+      </article>
+      <article class="kpi">
+        <span>Mobile vs Desktop</span>
+        <strong class="kpi-duplo">{{ percentual('mobile') }} / {{ percentual('desktop') }}</strong>
+        <small>Mobile / Desktop</small>
       </article>
     </div>
+
+    <section class="tabela-bloco" *ngIf="!semAcessos">
+      <h2>{{ legendaSerie }}</h2>
+      <div class="grafico-rolagem">
+        <div class="grafico" role="list" [attr.aria-label]="legendaSerie">
+          <div
+            class="barra"
+            role="listitem"
+            *ngFor="let ponto of dados.timeSeries"
+            [attr.title]="ponto.label + ': ' + ponto.pageviews + ' visualizações, ' + ponto.uniqueVisitors + ' visitantes'"
+            [attr.aria-label]="ponto.label + ': ' + ponto.pageviews + ' visualizações'"
+          >
+            <span class="barra-qtd" *ngIf="ponto.pageviews">{{ ponto.pageviews }}</span>
+            <div class="barra-trilho">
+              <div
+                class="barra-coluna"
+                [class.vazio]="ponto.pageviews === 0"
+                [style.height.%]="alturaBarra(ponto.pageviews)"
+              ></div>
+            </div>
+            <span class="barra-rotulo">{{ ponto.label }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <p class="dica" *ngIf="semAcessos">Nenhum acesso neste período.</p>
+
+    <section class="tabela-bloco">
+      <h2>Telas mais acessadas</h2>
+      <p class="dica" *ngIf="!dados.topPages.length">Nenhuma tela neste período.</p>
+      <table *ngIf="dados.topPages.length">
+        <thead>
+          <tr>
+            <th>Tela</th>
+            <th class="num">Visualizações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let tela of dados.topPages">
+            <td class="tela">{{ tela.label }}</td>
+            <td class="num">{{ tela.count | number }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="tabela-bloco">
+      <h2>Origem dos acessos</h2>
+      <p class="dica" *ngIf="!dados.topSources.length">Nenhuma origem neste período.</p>
+      <table *ngIf="dados.topSources.length">
+        <thead>
+          <tr>
+            <th>Origem</th>
+            <th class="num">Visualizações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let origem of dados.topSources">
+            <td>{{ rotuloOrigem(origem.label) }}</td>
+            <td class="num">{{ origem.count | number }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    </ng-container>
+
+    <p class="dica" *ngIf="!carregando && !painel">
+      Não foi possível carregar os acessos.
+    </p>
   </ng-container>
 
   <ng-template #galeria let-item>
@@ -164,12 +213,12 @@
         </div>
         <span class="foto-contador">{{ indiceFoto(item) + 1 }}/{{ fotosDo(item).length }}</span>
       </ng-container>
-      <span class="selo" [attr.data-etapa]="etapaFunil(item)">{{ rotuloFunil(item) }}</span>
     </div>
   </ng-template>
+</ion-content>
 
-  <div class="editar-fundo" *ngIf="editando && form" (click)="fecharEdicao()"></div>
-  <aside class="editar-painel" *ngIf="editando && form" role="dialog" aria-label="Editar anúncio">
+<div class="editar-fundo" *ngIf="editando && form" (click)="fecharEdicao()"></div>
+<aside class="editar-painel" *ngIf="editando && form" role="dialog" aria-modal="true" aria-label="Editar anúncio">
     <header class="editar-cabecalho">
       <h2>{{ criando ? 'Novo anúncio' : 'Editar anúncio #' + form.id }}</h2>
       <ion-button fill="clear" size="small" (click)="fecharEdicao()">Fechar</ion-button>
@@ -198,19 +247,19 @@
       <label>
         Categoria
         <ion-select [(ngModel)]="form.categoriaAnimal" name="categoria" interface="popover" placeholder="—">
-          <ion-select-option *ngFor="let c of categorias" [value]="c">{{ c }}</ion-select-option>
+          <ion-select-option *ngFor="let c of categorias" [value]="c">{{ rotulos[c] }}</ion-select-option>
         </ion-select>
       </label>
       <label>
         Aptidão
         <ion-select [(ngModel)]="form.aptidao" name="aptidao" interface="popover" placeholder="—">
-          <ion-select-option *ngFor="let a of aptidoes" [value]="a">{{ a }}</ion-select-option>
+          <ion-select-option *ngFor="let a of aptidoes" [value]="a">{{ rotulos[a] }}</ion-select-option>
         </ion-select>
       </label>
       <label>
         Raça
         <ion-select [(ngModel)]="form.raca" name="raca" interface="popover" placeholder="—">
-          <ion-select-option *ngFor="let r of racas" [value]="r">{{ r }}</ion-select-option>
+          <ion-select-option *ngFor="let r of racas" [value]="r">{{ rotulos[r] }}</ion-select-option>
         </ion-select>
       </label>
       <label>
@@ -223,15 +272,31 @@
         WhatsApp do vendedor (opcional)
         <ion-input type="tel" [(ngModel)]="form.whatsapp" name="whatsapp" placeholder="61 99999-0000"></ion-input>
       </label>
+      <label class="campo-foto" *ngIf="criando">
+        Foto do computador (opcional)
+        <span class="escolher-foto">
+          {{ preparandoFoto ? 'Preparando foto…' : (fotoArquivo ? 'Trocar foto (JPG, PNG ou WEBP)' : 'Escolher foto (JPG, PNG ou WEBP)') }}
+          <input
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            (change)="aoEscolherArquivoFoto($event)"
+            [disabled]="preparandoFoto || salvandoEdicao"
+          />
+        </span>
+      </label>
+      <div class="foto-escolhida" *ngIf="criando && fotoArquivo as arquivo">
+        <img *ngIf="fotoPreview" [src]="fotoPreview" alt="Prévia da foto" />
+        <span class="foto-nome">{{ arquivo.name }}</span>
+        <button type="button" (click)="removerFotoArquivo()">Remover</button>
+      </div>
       <label *ngIf="criando">
         Link da foto (opcional)
         <ion-input [(ngModel)]="form.urlFoto" name="urlFoto" placeholder="https://..."></ion-input>
       </label>
     </div>
     <footer class="editar-acoes">
-      <ion-button expand="block" [disabled]="salvandoEdicao" (click)="salvarEdicao()">
+      <ion-button expand="block" [disabled]="salvandoEdicao || preparandoFoto" (click)="salvarEdicao()">
         {{ salvandoEdicao ? 'Salvando…' : (criando ? 'Publicar' : 'Salvar') }}
       </ion-button>
     </footer>
   </aside>
-</ion-content>

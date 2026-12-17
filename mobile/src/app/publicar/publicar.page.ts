@@ -41,6 +41,10 @@ const PLURAIS: Record<CategoriaAnimal, string> = {
   GARROTE: 'garrotes',
   VACA: 'vacas',
   TOURO: 'touros',
+  NOVILHA: 'novilhas',
+  VITELO: 'vitelos',
+  BOI: 'bois',
+  OUTROS: 'animais',
 };
 
 /** Sem {@code arquivo} = foto que já está no anúncio (modo edição). */

@@ -39,6 +39,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/analytics/track").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/verificar-status").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/auth/verificar/solicitar", "/api/auth/verificar/confirmar")
                                 .authenticated()
