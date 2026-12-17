@@ -8,6 +8,7 @@ import br.com.appcompregado.service.AnuncioService;
 import br.com.appcompregado.service.InteracaoContatoService;
 import br.com.appcompregado.service.LimiteAnunciosAtingidoException;
 import br.com.appcompregado.service.ReivindicacaoService;
+import br.com.appcompregado.service.VitrineCache;
 import br.com.appcompregado.web.dto.AnuncioRequest;
 import br.com.appcompregado.web.dto.ContatoLeadRequest;
 import br.com.appcompregado.web.dto.AnuncioResponse;
@@ -49,6 +50,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class AnuncioController {
 
     private final AnuncioService anuncioService;
+    private final VitrineCache vitrine;
     private final ReivindicacaoService reivindicacao;
     private final InteracaoContatoService interacao;
     private final ObjectMapper objectMapper;
@@ -56,11 +58,13 @@ public class AnuncioController {
 
     public AnuncioController(
             AnuncioService anuncioService,
+            VitrineCache vitrine,
             ReivindicacaoService reivindicacao,
             InteracaoContatoService interacao,
             ObjectMapper objectMapper,
             Validator validator) {
         this.anuncioService = anuncioService;
+        this.vitrine = vitrine;
         this.reivindicacao = reivindicacao;
         this.interacao = interacao;
         this.objectMapper = objectMapper;
@@ -75,7 +79,8 @@ public class AnuncioController {
             @RequestParam(required = false) CategoriaAnimal categoria,
             @RequestParam(required = false) Aptidao aptidao,
             @RequestParam(required = false) Raca raca) {
-        return anuncioService.listar(q, cidade, uf, categoria, aptidao, raca);
+        return vitrine.listar(q, cidade, uf, categoria, aptidao, raca,
+                () -> anuncioService.listar(q, cidade, uf, categoria, aptidao, raca));
     }
 
     @GetMapping("/anuncios/meus")
@@ -85,7 +90,7 @@ public class AnuncioController {
 
     @GetMapping("/anuncios/{id}")
     public AnuncioResponse buscar(@PathVariable Long id) {
-        return anuncioService.buscarPorId(id);
+        return vitrine.detalhe(id, () -> anuncioService.buscarPorId(id));
     }
 
     @PostMapping("/anuncios/{id}/reivindicar")
@@ -109,12 +114,12 @@ public class AnuncioController {
 
     @GetMapping("/categorias")
     public List<CategoriaEstoqueResponse> categorias() {
-        return anuncioService.categoriasComEstoque();
+        return vitrine.categorias(anuncioService::categoriasComEstoque);
     }
 
     @GetMapping("/cidades")
     public List<String> cidades() {
-        return anuncioService.cidadesComEstoque();
+        return vitrine.cidades(anuncioService::cidadesComEstoque);
     }
 
     @PostMapping(path = "/anuncios", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -4,6 +4,10 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      # O teste de carga parou na CPU, não na fila de conexão. 10 segura a vitrine; subir só se a query esperar com CPU sobrando.
+      maximum-pool-size: 10
+      minimum-idle: 2
 
 server:
   # Atrás do Nginx: as URLs das fotos usam o host e o https do X-Forwarded-*, não "127.0.0.1:8080".

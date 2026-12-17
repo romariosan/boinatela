@@ -171,8 +171,8 @@ services:
       - uploads:/data/uploads
       # A chave não entra no git. No servidor, monte o arquivo e aponte FIREBASE_SERVICE_ACCOUNT_JSON para ele, por exemplo:
       # - /var/lib/plataforma-compregado/firebase-adminsdk.json:/run/secrets/firebase-adminsdk.json:ro
-    # O heap do Java fica em 75% deste limite; o resto da RAM é do Postgres, da Evolution e do sistema.
-    mem_limit: ${API_MEM_LIMIT:-1g}
+    # Heap fixo em 1 GB (-Xmx no Dockerfile). O limite do container cobre metaspace e threads sem comer os 8 GB da VPS.
+    mem_limit: ${API_MEM_LIMIT:-1536m}
 
 networks:
   compregado-net:

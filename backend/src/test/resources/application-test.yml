@@ -12,6 +12,8 @@ spring:
         dialect: org.hibernate.dialect.H2Dialect
 
 compregado:
+  vitrine:
+    cache-segundos: 0
   assinatura:
     # Os testes chamam a rotina direto; o agendamento não pode disparar no meio deles.
     cron: "-"
